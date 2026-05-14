@@ -1,97 +1,260 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# BaseRN — Production-Ready React Native Starter
 
-# Getting Started
+> React Native 0.85 · TypeScript · Redux Toolkit · Zustand · React Navigation 7 · Socket.io · Firebase · Axios
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+---
 
-## Step 1: Start Metro
+## Table of Contents
+- [Architecture](#architecture)
+- [Folder Structure](#folder-structure)
+- [Getting Started](#getting-started)
+- [Environment Setup](#environment-setup)
+- [Path Aliases](#path-aliases)
+- [Navigation](#navigation)
+- [State Management](#state-management)
+- [API Layer](#api-layer)
+- [Socket](#socket)
+- [Push Notifications](#push-notifications)
+- [Security](#security)
+- [Theming & Dark Mode](#theming--dark-mode)
+- [Code Quality](#code-quality)
+- [Scripts](#scripts)
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+---
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+## Architecture
 
-```sh
-# Using npm
-npm start
+Clean Architecture layered approach:
 
-# OR using Yarn
+```
+Presentation  →  screens, components
+Application   →  hooks, store, zustand
+Domain        →  types, constants, slices
+Infrastructure→  services (API, socket, notifications, storage)
+```
+
+Redux handles **business/domain state** (auth, server data).
+Zustand handles **UI state** (theme preference, loading indicators).
+
+---
+
+## Folder Structure
+
+```
+src/
+├── assets/           # Images, fonts, icons
+├── components/       # Reusable design-system components
+│   ├── Button/
+│   ├── Text/
+│   ├── Input/
+│   └── Loader/
+├── constants/        # Route names, app config, token keys
+├── features/         # Feature modules (screens + hooks scoped to feature)
+│   ├── auth/screens/
+│   ├── chat/hooks/
+│   ├── home/screens/
+│   ├── profile/screens/
+│   └── splash/screens/
+├── hooks/            # App-wide custom hooks
+├── navigation/       # Navigator definitions + TypeScript types
+├── services/
+│   ├── api/          # Axios client + interceptors + endpoints
+│   ├── notification/ # Firebase + Notifee
+│   ├── security/     # Jailbreak / root detection
+│   ├── socket/       # Socket.io manager
+│   └── storage/      # Keychain wrapper
+├── store/            # Redux Toolkit + redux-persist
+│   └── slices/
+├── themes/           # Design tokens (colors, typography, spacing, shadows)
+├── utils/            # Logger, debounce, storage helpers, date utils, scale
+└── zustand/          # Zustand stores (theme, loading)
+```
+
+---
+
+## Getting Started
+
+```bash
+yarn install --ignore-engines
+yarn pod-install          # iOS only
 yarn start
+yarn ios                  # or yarn android
 ```
 
-## Step 2: Build and run your app
+---
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+## Environment Setup
 
-### Android
-
-```sh
-# Using npm
-npm run android
-
-# OR using Yarn
-yarn android
+```bash
+cp .env.example .env.development
+cp .env.example .env.staging
+cp .env.example .env.production
 ```
 
-### iOS
+| Variable      | Description                               |
+|---------------|-------------------------------------------|
+| API_URL       | REST API base URL                         |
+| SOCKET_URL    | WebSocket server URL                      |
+| ENVIRONMENT   | development / staging / production        |
+| ENABLE_LOGS   | true / false                              |
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
+Build for a specific environment:
+```bash
+yarn android:staging      # ENVFILE=.env.staging
+yarn ios:prod             # ENVFILE=.env.production
 ```
 
-Then, and every time you update your native dependencies, run:
+> iOS requires a minor native setup for react-native-config.
+> See: https://github.com/luggit/react-native-config#ios
 
-```sh
-bundle exec pod install
+---
+
+## Path Aliases
+
+```ts
+import { Button }       from '@components/Button';
+import { useTheme }     from '@hooks/useTheme';
+import { apiClient }    from '@services/api';
+import { store }        from '@store';
+import { APP_ROUTES }   from '@constants/routes';
 ```
 
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
+Configured in tsconfig.json (TypeScript) and babel.config.js (Metro).
 
-```sh
-# Using npm
-npm run ios
+---
 
-# OR using Yarn
-yarn ios
+## Navigation
+
+```
+RootNavigator
+├── SplashScreen       (bootstrap: security + notifications + auth check)
+├── AuthNavigator  →   LoginScreen
+└── AppNavigator   →   TabNavigator  →  HomeScreen / ProfileScreen
 ```
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+Typed params in src/navigation/types.ts — every navigate() call is fully type-safe.
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+---
 
-## Step 3: Modify your app
+## State Management
 
-Now that you have successfully run the app, let's make changes!
+### Redux (business state)
+```ts
+const dispatch = useAppDispatch();
+dispatch(loginAsync({ email, password }));
+const user = useAppSelector(state => state.auth.user);
+```
+Auth state persisted to AsyncStorage via redux-persist.
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+### Zustand (UI state)
+```ts
+// Theme
+const { colorScheme, setColorScheme } = useThemeStore();
+setColorScheme('dark');
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
+// Granular loading keys
+const { startLoading, stopLoading } = useLoadingStore();
+startLoading('submitForm');
+```
 
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
+---
 
-## Congratulations! :tada:
+## API Layer
 
-You've successfully run and modified your React Native App. :partying_face:
+```ts
+import { apiClient, ENDPOINTS } from '@services/api';
+const { data } = await apiClient.post(ENDPOINTS.AUTH.LOGIN, credentials);
+```
 
-### Now what?
+- Auto Authorization header
+- Transparent token refresh on 401
+- Request/response logging in dev
+- 30 s timeout
 
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
+---
 
-# Troubleshooting
+## Socket
 
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
+```ts
+import { socketManager } from '@services/socket';
+await socketManager.connect();
+socketManager.emit('message:send', payload);
+socketManager.on('message:new', handler);
+```
 
-# Learn More
+See src/features/chat/hooks/useChatSocket.ts for the full React hook example.
 
-To learn more about React Native, take a look at the following resources:
+---
 
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+## Push Notifications
+
+### Android setup
+1. Place google-services.json in android/app/
+2. Add `classpath 'com.google.gms:google-services:4.4.0'` to android/build.gradle
+3. Add `apply plugin: 'com.google.gms.google-services'` to android/app/build.gradle
+
+### iOS setup
+1. Place GoogleService-Info.plist in ios/baseRN/
+2. Enable Push Notifications + Background Modes in Xcode capabilities
+
+---
+
+## Security
+
+- Tokens stored in OS **Keychain/Keystore** via react-native-keychain (never plaintext)
+- Jailbreak/root detection via react-native-device-info
+- All security checks run at startup in SplashScreen
+
+For iOS jailbreak detection add `jail-monkey`:
+```bash
+yarn add jail-monkey && cd ios && pod install
+```
+
+---
+
+## Theming & Dark Mode
+
+```ts
+const { colors, spacing, isDark } = useTheme();
+// All tokens:
+colors.primary / colors.background / colors.textPrimary
+spacing[4]           // 16px
+borderRadius.lg      // 12px
+shadows.md           // platform shadow
+```
+
+User preference persisted across restarts; respects system setting by default.
+
+---
+
+## Code Quality
+
+```bash
+yarn lint / yarn lint:fix
+yarn format
+yarn type-check
+yarn test / yarn test:coverage
+```
+
+Husky pre-commit hook runs lint-staged on every commit.
+
+---
+
+## Scripts
+
+| Script               | Description                         |
+|----------------------|-------------------------------------|
+| yarn start           | Metro bundler                       |
+| yarn start:reset     | Metro with cleared cache            |
+| yarn android         | Android dev build                   |
+| yarn android:staging | Android staging build               |
+| yarn android:prod    | Android production build            |
+| yarn ios             | iOS simulator                       |
+| yarn pod-install     | Install CocoaPods                   |
+| yarn lint / lint:fix | ESLint                              |
+| yarn format          | Prettier                            |
+| yarn type-check      | TypeScript check                    |
+| yarn test            | Jest                                |
+| yarn test:coverage   | Jest + coverage                     |
+| yarn clean           | Clean build artefacts               |
+| yarn android:clean   | Clean Gradle cache                  |

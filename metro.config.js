@@ -6,6 +6,11 @@ const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
  *
  * @type {import('@react-native/metro-config').MetroConfig}
  */
-const config = {};
+const config = {
+  resolver: {
+    // Support for .cjs files required by some packages (e.g. socket.io-client)
+    sourceExts: ['js', 'jsx', 'ts', 'tsx', 'json', 'cjs'],
+  },
+};
 
 module.exports = mergeConfig(getDefaultConfig(__dirname), config);

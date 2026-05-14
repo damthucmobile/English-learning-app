@@ -17,8 +17,18 @@ end
 target 'baseRN' do
   config = use_native_modules!
 
+  # Firebase's Swift pods (FirebaseCoreInternal, etc.) need to import these
+  # Objective-C pods as modules. Declaring them here with :modular_headers => true
+  # is the surgical fix — avoids the Hermes header breakage caused by the
+  # global use_modular_headers! directive.
+  pod 'GoogleUtilities', :modular_headers => true
+  pod 'FirebaseCore', :modular_headers => true
+  pod 'nanopb', :modular_headers => true
+  pod 'PromisesObjC', :modular_headers => true
+
   use_react_native!(
     :path => config[:reactNativePath],
+    # Hermes is enabled by default (recommended for production performance).
     # An absolute path to your application root.
     :app_path => "#{Pod::Config.instance.installation_root}/.."
   )

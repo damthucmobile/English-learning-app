@@ -1,0 +1,30 @@
+/**
+ * Centralized route name constants.
+ * Always use these instead of raw strings to prevent typos and enable
+ * IDE refactoring across the codebase.
+ */
+
+export const ROOT_ROUTES = {
+  SPLASH: 'Splash',
+  AUTH: 'Auth',
+  APP: 'App',
+} as const;
+
+export const AUTH_ROUTES = {
+  LOGIN: 'Login',
+  REGISTER: 'Register',
+  FORGOT_PASSWORD: 'ForgotPassword',
+} as const;
+
+export const APP_ROUTES = {
+  TABS: 'Tabs',
+  HOME: 'Home',
+  PROFILE: 'Profile',
+  SETTINGS: 'Settings',
+  NOTIFICATIONS: 'Notifications',
+} as const;
+
+export const TAB_ROUTES = {
+  HOME_TAB: 'HomeTab',
+  PROFILE_TAB: 'ProfileTab',
+} as const;

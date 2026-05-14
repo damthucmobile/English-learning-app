@@ -73,3 +73,9 @@ yarn-error.log
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# Environment files — never commit real env values
+.env.development
+.env.staging
+.env.production
+# Keep .env.example in source control as a template
