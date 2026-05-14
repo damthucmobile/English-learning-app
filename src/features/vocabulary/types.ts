@@ -1,0 +1,75 @@
+export const REVIEW_STAGE_ORDER = [
+  'first_learn',
+  'review_1',
+  'review_2',
+  'review_3',
+  'review_4',
+  'mastered',
+] as const;
+
+export type ReviewStage = (typeof REVIEW_STAGE_ORDER)[number];
+
+export interface VocabularyItem {
+  id: string;
+  word: string;
+  phonetic: string;
+  audio: string;
+  meanings: string[];
+  examples: string[];
+  synonyms: string[];
+  antonyms: string[];
+  topicIds: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TopicItem {
+  id: string;
+  name: string;
+  color: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReviewSchedule {
+  id: string;
+  vocabularyId: string;
+  stage: ReviewStage;
+  nextReviewAt: string | null;
+  lastReviewedAt: string | null;
+  correctCount: number;
+  wrongCount: number;
+  streak: number;
+  masteryLevel: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VocabularyPreview {
+  word: string;
+  phonetic: string;
+  audio: string;
+  meanings: string[];
+  examples: string[];
+  synonyms: string[];
+  antonyms: string[];
+}
+
+export interface ReviewQueueItem {
+  vocabulary: VocabularyItem;
+  review: ReviewSchedule;
+}
+
+export interface VocabularyStats {
+  totalSaved: number;
+  dueToday: number;
+  mastered: number;
+  totalTopics: number;
+}
+
+export interface VocabularyDashboardData {
+  topics: TopicItem[];
+  vocabulary: VocabularyItem[];
+  dueReviews: ReviewQueueItem[];
+  stats: VocabularyStats;
+}
