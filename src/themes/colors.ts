@@ -46,8 +46,6 @@ const palette = {
   overlay: 'rgba(0, 0, 0, 0.5)',
 } as const;
 
-export type ThemeColors = typeof lightColors;
-
 export const lightColors = {
   // Backgrounds
   background: palette.white,
@@ -93,6 +91,8 @@ export const lightColors = {
   tabBarInactive: palette.grey400,
   tabBarBackground: palette.white,
 };
+
+export type ThemeColors = { [K in keyof typeof lightColors]: string };
 
 export const darkColors: ThemeColors = {
   // Backgrounds

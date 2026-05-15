@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Linking } from 'react-native';
+import { useI18n } from '@src/i18n';
+import { Platform } from 'react-native';
+import SoundPlayer from 'react-native-sound-player';
 import { dictionaryService } from '../services/dictionaryService';
 import { vocabularyRepository } from '../repository/VocabularyRepository';
 import type { TopicItem, VocabularyDashboardData, VocabularyPreview } from '../types';
@@ -16,32 +18,60 @@ const EMPTY_DASHBOARD: VocabularyDashboardData = {
   },
 };
 
-const getDefaultSelectedTopics = (topics: TopicItem[]): string[] =>
-  topics.slice(0, 2).map(topic => topic.id);
-
 export const useVocabularyDashboard = () => {
+  const { language, t } = useI18n();
   const [dashboard, setDashboard] = useState<VocabularyDashboardData>(EMPTY_DASHBOARD);
   const [searchTerm, setSearchTerm] = useState('resilient');
   const [preview, setPreview] = useState<VocabularyPreview | null>(null);
   const [selectedTopicIds, setSelectedTopicIds] = useState<string[]>([]);
+  const [isTopicPickerVisible, setIsTopicPickerVisible] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isAudioPlaying, setIsAudioPlaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const playingSubscription = SoundPlayer.addEventListener('FinishedPlaying', () => {
+      setIsAudioPlaying(false);
+    });
+
+    const loadingErrorSubscription = SoundPlayer.addEventListener('OnSetupError', () => {
+      setIsAudioPlaying(false);
+      setError(t('vocabulary_errorAudio'));
+    });
+
+    return () => {
+      playingSubscription.remove();
+      loadingErrorSubscription.remove();
+      try {
+        SoundPlayer.stop();
+      } catch {
+        // No active sound to stop.
+      }
+    };
+  }, [t]);
 
   const loadDashboard = useCallback(async () => {
     const data = await vocabularyRepository.getDashboardData();
     setDashboard(data);
-    setSelectedTopicIds(current =>
-      current.length > 0 ? current : getDefaultSelectedTopics(data.topics),
-    );
   }, []);
 
   useEffect(() => {
     loadDashboard().catch(loadError => {
-      setError(loadError instanceof Error ? loadError.message : 'Unable to load vocabulary data.');
+      setError(loadError instanceof Error ? loadError.message : t('vocabulary_errorLoad'));
     });
-  }, [loadDashboard]);
+  }, [loadDashboard, t]);
+
+  useEffect(() => {
+    setIsAudioPlaying(false);
+
+    try {
+      SoundPlayer.stop();
+    } catch {
+      // Ignore stop errors when no clip is active.
+    }
+  }, [preview?.audio]);
 
   const onRefresh = useCallback(async () => {
     setIsRefreshing(true);
@@ -50,11 +80,11 @@ export const useVocabularyDashboard = () => {
     try {
       await loadDashboard();
     } catch (refreshError) {
-      setError(refreshError instanceof Error ? refreshError.message : 'Unable to refresh data.');
+      setError(refreshError instanceof Error ? refreshError.message : t('vocabulary_errorRefresh'));
     } finally {
       setIsRefreshing(false);
     }
-  }, [loadDashboard]);
+  }, [loadDashboard, t]);
 
   const searchWord = useCallback(async () => {
     setIsBusy(true);
@@ -62,17 +92,32 @@ export const useVocabularyDashboard = () => {
     setSuccessMessage(null);
 
     try {
-      const nextPreview = await dictionaryService.lookupWord(searchTerm);
+      const nextPreview = await dictionaryService.lookupWord(searchTerm, language);
       setPreview(nextPreview);
+      setSelectedTopicIds([]);
+      setIsTopicPickerVisible(false);
     } catch (searchError) {
       setPreview(null);
-      setError(searchError instanceof Error ? searchError.message : 'Search failed.');
+      setError(searchError instanceof Error ? searchError.message : t('vocabulary_errorSearch'));
     } finally {
       setIsBusy(false);
     }
-  }, [searchTerm]);
+  }, [language, searchTerm, t]);
 
-  const saveWord = useCallback(async () => {
+  const saveWord = useCallback(() => {
+    if (!preview) {
+      return;
+    }
+
+    setIsTopicPickerVisible(true);
+  }, [preview]);
+
+  const cancelSaveWord = useCallback(() => {
+    setIsTopicPickerVisible(false);
+    setSelectedTopicIds([]);
+  }, []);
+
+  const confirmSaveWord = useCallback(async () => {
     if (!preview) {
       return;
     }
@@ -83,14 +128,16 @@ export const useVocabularyDashboard = () => {
     try {
       await vocabularyRepository.saveVocabulary(preview, selectedTopicIds);
       await loadDashboard();
-      setSuccessMessage(`Saved "${preview.word}" and created its review schedule.`);
+      setSuccessMessage(t('vocabulary_savedSuccess', { word: preview.word }));
       setPreview(null);
+      setSelectedTopicIds([]);
+      setIsTopicPickerVisible(false);
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : 'Unable to save this word.');
+      setError(saveError instanceof Error ? saveError.message : t('vocabulary_errorSave'));
     } finally {
       setIsBusy(false);
     }
-  }, [loadDashboard, preview, selectedTopicIds]);
+  }, [loadDashboard, preview, selectedTopicIds, t]);
 
   const toggleTopic = useCallback((topicId: string) => {
     setSelectedTopicIds(current =>
@@ -108,14 +155,12 @@ export const useVocabularyDashboard = () => {
         await vocabularyRepository.submitReview(vocabularyId, isCorrect);
         await loadDashboard();
       } catch (reviewError) {
-        setError(
-          reviewError instanceof Error ? reviewError.message : 'Unable to update review result.',
-        );
+        setError(reviewError instanceof Error ? reviewError.message : t('vocabulary_errorReview'));
       } finally {
         setIsBusy(false);
       }
     },
-    [loadDashboard],
+    [loadDashboard, t],
   );
 
   const openAudio = useCallback(async () => {
@@ -123,18 +168,36 @@ export const useVocabularyDashboard = () => {
       return;
     }
 
-    const isSupported = await Linking.canOpenURL(preview.audio);
+    setError(null);
 
-    if (isSupported) {
-      await Linking.openURL(preview.audio);
+    try {
+      if (isAudioPlaying) {
+        SoundPlayer.stop();
+        setIsAudioPlaying(false);
+        return;
+      }
+
+      if (Platform.OS === 'ios') {
+        SoundPlayer.setSpeaker(true);
+      }
+
+      SoundPlayer.playUrl(preview.audio);
+      setIsAudioPlaying(true);
+    } catch {
+      setIsAudioPlaying(false);
+      setError(t('vocabulary_errorAudio'));
     }
-  }, [preview]);
+  }, [isAudioPlaying, preview, t]);
 
   return {
     dashboard,
+    confirmSaveWord,
+    cancelSaveWord,
     error,
+    isAudioPlaying,
     isBusy,
     isRefreshing,
+    isTopicPickerVisible,
     openAudio,
     preview,
     saveWord,

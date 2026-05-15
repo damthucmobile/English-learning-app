@@ -23,7 +23,11 @@ class SecurityService {
     try {
       // react-native-device-info v10+ exposes isRooted for Android
       if (Platform.OS === 'android') {
-        return await DeviceInfo.isRooted();
+        const rootedApi = DeviceInfo as typeof DeviceInfo & {
+          isRooted?: () => Promise<boolean>;
+        };
+
+        return (await rootedApi.isRooted?.()) ?? false;
       }
       // For iOS jailbreak detection, RN DeviceInfo does not expose a direct API.
       // Options:

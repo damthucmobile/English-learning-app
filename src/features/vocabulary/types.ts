@@ -49,6 +49,8 @@ export interface VocabularyPreview {
   word: string;
   phonetic: string;
   audio: string;
+  summaryMeaning: string;
+  partOfSpeech?: string;
   meanings: string[];
   examples: string[];
   synonyms: string[];

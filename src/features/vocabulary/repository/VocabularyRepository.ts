@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Logger } from '@utils/logger';
-import { DEFAULT_TOPICS, VOCABULARY_STORAGE_KEYS } from '../constants';
+import { DEFAULT_TOPICS, TOPIC_KEYWORDS, VOCABULARY_STORAGE_KEYS } from '../constants';
 import { createInitialReviewSchedule, getNextReviewSchedule, isDueToday } from '../utils/srs';
 import type {
   ReviewQueueItem,
@@ -15,6 +15,29 @@ const createId = (prefix: string): string =>
   `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 class VocabularyRepository {
+  private detectTopicIds(preview: VocabularyPreview): string[] {
+    const searchableText = [
+      preview.word,
+      preview.summaryMeaning,
+      ...preview.meanings,
+      ...preview.examples,
+      ...preview.synonyms,
+      ...preview.antonyms,
+    ]
+      .join(' ')
+      .toLowerCase();
+
+    const detectedTopicIds = Object.entries(TOPIC_KEYWORDS)
+      .filter(([, keywords]) => keywords.some(keyword => searchableText.includes(keyword)))
+      .map(([topicId]) => topicId);
+
+    if (detectedTopicIds.length > 0) {
+      return detectedTopicIds;
+    }
+
+    return ['daily-life'];
+  }
+
   private async readCollection<T>(key: string, fallback: T): Promise<T> {
     const value = await AsyncStorage.getItem(key);
     if (!value) {
@@ -60,6 +83,7 @@ class VocabularyRepository {
     const now = new Date().toISOString();
     const vocabulary = await this.listVocabulary();
     const reviews = await this.listReviews();
+    const resolvedTopicIds = topicIds.length > 0 ? topicIds : this.detectTopicIds(preview);
     const existing = vocabulary.find(
       item => item.word.toLowerCase() === preview.word.toLowerCase(),
     );
@@ -73,7 +97,7 @@ class VocabularyRepository {
           examples: preview.examples,
           synonyms: preview.synonyms,
           antonyms: preview.antonyms,
-          topicIds: Array.from(new Set([...existing.topicIds, ...topicIds])),
+          topicIds: Array.from(new Set([...existing.topicIds, ...resolvedTopicIds])),
           updatedAt: now,
         }
       : {
@@ -85,7 +109,7 @@ class VocabularyRepository {
           examples: preview.examples,
           synonyms: preview.synonyms,
           antonyms: preview.antonyms,
-          topicIds,
+          topicIds: resolvedTopicIds,
           createdAt: now,
           updatedAt: now,
         };

@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 import { Text as RNText, StyleSheet } from 'react-native';
-import type { TextProps as RNTextProps, TextStyle } from 'react-native';
+import type { StyleProp, TextProps as RNTextProps, TextStyle } from 'react-native';
 import { useTheme } from '@hooks/useTheme';
 import type { textVariants } from '@themes/typography';
 
@@ -13,7 +13,7 @@ interface AppTextProps extends RNTextProps {
   variant?: TextVariant;
   color?: string;
   align?: 'left' | 'center' | 'right' | 'justify';
-  style?: TextStyle | TextStyle[];
+  style?: StyleProp<TextStyle>;
   children: React.ReactNode;
 }
 

@@ -1,7 +1,9 @@
 import axios from 'axios';
+import type { AppLanguage } from '@src/i18n';
 import { Logger } from '@utils/logger';
 import { DICTIONARY_API_BASE_URL } from '../constants';
 import type { VocabularyPreview } from '../types';
+import { translationService } from './translationService';
 
 interface DictionaryPhonetic {
   text?: string;
@@ -16,6 +18,7 @@ interface DictionaryMeaningDefinition {
 }
 
 interface DictionaryMeaning {
+  partOfSpeech?: string;
   definitions?: DictionaryMeaningDefinition[];
   synonyms?: string[];
   antonyms?: string[];
@@ -37,9 +40,13 @@ const compactStrings = (values: Array<string | undefined>): string[] => {
 
 const slicePreview = (values: string[], max: number): string[] => values.slice(0, max);
 
+const getPrimaryPartOfSpeech = (entry: DictionaryEntry): string =>
+  entry.meanings?.find(meaning => Boolean(meaning.partOfSpeech))?.partOfSpeech?.trim() ?? '';
+
 const mapEntryToPreview = (entry: DictionaryEntry): VocabularyPreview => {
   const phonetic = entry.phonetic ?? entry.phonetics?.find(item => item.text)?.text ?? '';
   const audio = entry.phonetics?.find(item => item.audio)?.audio ?? '';
+  const partOfSpeech = getPrimaryPartOfSpeech(entry);
   const meanings = compactStrings(
     entry.meanings?.flatMap(
       meaning => meaning.definitions?.map(definition => definition.definition) ?? [],
@@ -67,6 +74,8 @@ const mapEntryToPreview = (entry: DictionaryEntry): VocabularyPreview => {
     word: entry.word?.trim() ?? '',
     phonetic,
     audio,
+    summaryMeaning: entry.word?.trim() ?? '',
+    partOfSpeech,
     meanings: slicePreview(meanings, 6),
     examples: slicePreview(examples, 3),
     synonyms: slicePreview(synonyms, 8),
@@ -75,7 +84,7 @@ const mapEntryToPreview = (entry: DictionaryEntry): VocabularyPreview => {
 };
 
 class DictionaryService {
-  async lookupWord(query: string): Promise<VocabularyPreview> {
+  async lookupWord(query: string, language: AppLanguage): Promise<VocabularyPreview> {
     const word = query.trim().toLowerCase();
 
     if (!word) {
@@ -87,12 +96,20 @@ class DictionaryService {
         `${DICTIONARY_API_BASE_URL}/${encodeURIComponent(word)}`,
       );
       const preview = mapEntryToPreview(response.data[0] ?? {});
+      const [translatedSummaryMeaning, translatedMeanings] = await Promise.all([
+        translationService.translateText(preview.word, language),
+        translationService.translateMeanings(preview.meanings, language),
+      ]);
 
-      if (!preview.word || preview.meanings.length === 0) {
+      if (!preview.word || translatedMeanings.length === 0) {
         throw new Error('No vocabulary data found for this word.');
       }
 
-      return preview;
+      return {
+        ...preview,
+        summaryMeaning: translatedSummaryMeaning,
+        meanings: translatedMeanings,
+      };
     } catch (error) {
       Logger.error('Dictionary lookup failed', error, 'Vocabulary');
       throw new Error('Unable to fetch this word right now. Please try another term.');

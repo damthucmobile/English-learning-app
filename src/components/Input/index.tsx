@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { AppText } from '@components/Text';
 import { useTheme } from '@hooks/useTheme';
+import { useI18n } from '@src/i18n';
 import { scale, verticalScale } from '@utils/scale';
 
 // ---------------------------------------------------------------------------
@@ -54,6 +55,7 @@ export const AppInput = memo(
       ref,
     ) => {
       const { colors, borderRadius, spacing } = useTheme();
+      const { t } = useI18n();
       const [isFocused, setIsFocused] = useState(false);
       const [secureText, setSecureText] = useState(isPassword);
 
@@ -106,10 +108,14 @@ export const AppInput = memo(
             {isPassword && (
               <TouchableOpacity
                 onPress={() => setSecureText(s => !s)}
-                accessibilityLabel={secureText ? 'Show password' : 'Hide password'}
+                accessibilityLabel={
+                  secureText
+                    ? t('login_showPasswordAccessibility')
+                    : t('login_hidePasswordAccessibility')
+                }
               >
                 <AppText variant="labelSm" color={colors.primary}>
-                  {secureText ? 'Show' : 'Hide'}
+                  {secureText ? t('login_showPassword') : t('login_hidePassword')}
                 </AppText>
               </TouchableOpacity>
             )}

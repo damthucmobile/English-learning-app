@@ -8,8 +8,8 @@ import type { ROOT_ROUTES, AUTH_ROUTES, APP_ROUTES, TAB_ROUTES } from '@constant
 // ---------------------------------------------------------------------------
 export type RootStackParamList = {
   [ROOT_ROUTES.SPLASH]: undefined;
-  [ROOT_ROUTES.AUTH]: NavigatorScreenParams<AuthStackParamList>;
-  [ROOT_ROUTES.APP]: NavigatorScreenParams<AppStackParamList>;
+  [ROOT_ROUTES.AUTH]: NavigatorScreenParams<AuthStackParamList> | undefined;
+  [ROOT_ROUTES.APP]: NavigatorScreenParams<AppStackParamList> | undefined;
 };
 
 // ---------------------------------------------------------------------------

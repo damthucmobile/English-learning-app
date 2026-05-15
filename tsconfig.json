@@ -2,8 +2,11 @@
   "extends": "@react-native/typescript-config",
   "compilerOptions": {
     "types": ["jest"],
+    "ignoreDeprecations": "5.0",
     "baseUrl": ".",
     "paths": {
+      "@store": ["src/store/index.ts"],
+      "@themes": ["src/themes/index.ts"],
       "@src/*": ["src/*"],
       "@components/*": ["src/components/*"],
       "@features/*": ["src/features/*"],

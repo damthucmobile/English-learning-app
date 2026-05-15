@@ -16,6 +16,7 @@ import { Button } from '@components/Button';
 import { AppText } from '@components/Text';
 import { AppInput } from '@components/Input';
 import { Loader } from '@components/Loader';
+import { useI18n } from '@src/i18n';
 import { scale, verticalScale } from '@utils/scale';
 import { useForm } from '@src/features/auth/screens/useLoginForm';
 
@@ -27,6 +28,7 @@ import { useForm } from '@src/features/auth/screens/useLoginForm';
  */
 const LoginScreen = memo(() => {
   const { colors, spacing, borderRadius } = useTheme();
+  const { t } = useI18n();
   const dispatch = useAppDispatch();
   const { isLoading, error } = useAppSelector(state => state.auth);
   const passwordRef = useRef<TextInput>(null);
@@ -43,6 +45,7 @@ const LoginScreen = memo(() => {
         }),
       );
     },
+    t,
   });
 
   return (
@@ -58,10 +61,10 @@ const LoginScreen = memo(() => {
         {/* Header */}
         <View style={styles.header}>
           <AppText variant="h2" color={colors.textPrimary}>
-            Welcome back
+            {t('login_title')}
           </AppText>
           <AppText variant="body" color={colors.textSecondary} style={{ marginTop: spacing[2] }}>
-            Sign in to continue
+            {t('login_subtitle')}
           </AppText>
         </View>
 
@@ -83,7 +86,7 @@ const LoginScreen = memo(() => {
           )}
 
           <AppInput
-            label="Email"
+            label={t('login_email')}
             value={values.email}
             onChangeText={text => handleChange('email', text)}
             error={errors.email}
@@ -92,13 +95,13 @@ const LoginScreen = memo(() => {
             autoCorrect={false}
             returnKeyType="next"
             onSubmitEditing={() => passwordRef.current?.focus()}
-            placeholder="you@example.com"
+            placeholder={t('login_emailPlaceholder')}
             testID="email-input"
           />
 
           <AppInput
             ref={passwordRef}
-            label="Password"
+            label={t('login_password')}
             value={values.password}
             onChangeText={text => handleChange('password', text)}
             error={errors.password}
@@ -110,7 +113,7 @@ const LoginScreen = memo(() => {
           />
 
           <Button
-            label="Sign In"
+            label={t('login_signIn')}
             onPress={handleSubmit}
             isLoading={isLoading}
             fullWidth
@@ -121,7 +124,7 @@ const LoginScreen = memo(() => {
         </View>
       </ScrollView>
 
-      <Loader visible={isLoading} message="Signing in…" />
+      <Loader visible={isLoading} message={t('login_signingIn')} />
     </KeyboardAvoidingView>
   );
 });

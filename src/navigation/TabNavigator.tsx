@@ -3,6 +3,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Text, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 import { TAB_ROUTES } from '@constants/routes';
 import { useTheme } from '@hooks/useTheme';
+import { useI18n } from '@src/i18n';
 import type { TabParamList } from './types';
 import HomeScreen from '@features/home/screens/HomeScreen';
 import ProfileScreen from '@features/profile/screens/ProfileScreen';
@@ -27,24 +28,25 @@ const renderHomeTabIcon = ({ color }: { color: string }) => <TabIcon color={colo
 
 const renderProfileTabIcon = ({ color }: { color: string }) => <TabIcon color={color} icon="👤" />;
 
-const homeTabOptions = {
-  tabBarLabel: 'Home',
-  tabBarIcon: renderHomeTabIcon,
-  tabBarAccessibilityLabel: 'Home tab',
-};
-
-const profileTabOptions = {
-  tabBarLabel: 'Profile',
-  tabBarIcon: renderProfileTabIcon,
-  tabBarAccessibilityLabel: 'Profile tab',
-};
-
 /**
  * Bottom tab bar for the authenticated app flow.
  * Extend by adding more Tab.Screen entries and corresponding icons.
  */
 export const TabNavigator = memo(() => {
   const { colors } = useTheme();
+  const { t } = useI18n();
+
+  const homeTabOptions = {
+    tabBarLabel: t('tab_home'),
+    tabBarIcon: renderHomeTabIcon,
+    tabBarAccessibilityLabel: t('tab_homeAccessibility'),
+  };
+
+  const profileTabOptions = {
+    tabBarLabel: t('tab_profile'),
+    tabBarIcon: renderProfileTabIcon,
+    tabBarAccessibilityLabel: t('tab_profileAccessibility'),
+  };
 
   return (
     <Tab.Navigator

@@ -9,6 +9,7 @@ import { useAppSelector } from '@hooks/useAppSelector';
 import { securityService } from '@services/security';
 import { notificationService } from '@services/notification';
 import { Logger } from '@utils/logger';
+import { useI18n } from '@src/i18n';
 import type { RootStackParamList } from '@navigation/types';
 import { ROOT_ROUTES } from '@constants/routes';
 
@@ -23,6 +24,7 @@ type SplashNavProp = NativeStackNavigationProp<RootStackParamList, typeof ROOT_R
  */
 const SplashScreen = () => {
   const { colors } = useTheme();
+  const { t } = useI18n();
   const navigation = useNavigation<SplashNavProp>();
   const isAuthenticated = useAppSelector(state => state.auth.isAuthenticated);
 
@@ -40,7 +42,7 @@ const SplashScreen = () => {
         await notificationService.init();
 
         // 3. Small artificial delay for brand visibility (adjust or remove)
-        await new Promise(resolve => setTimeout(resolve, 1200));
+        await new Promise<void>(resolve => setTimeout(resolve, 1200));
       } catch (error) {
         Logger.error('Bootstrap error', error, 'Splash');
       } finally {
@@ -56,10 +58,10 @@ const SplashScreen = () => {
   return (
     <View style={[styles.container, { backgroundColor: colors.primary }]}>
       <AppText variant="h2" color={colors.textInverse} align="center">
-        BaseRN
+        {t('common_appName')}
       </AppText>
       <AppText variant="body" color={colors.primaryLight} align="center" style={styles.subtitle}>
-        Production-ready React Native
+        {t('splash_tagline')}
       </AppText>
       <Loader inline color={colors.textInverse} size="large" />
     </View>

@@ -1,5 +1,6 @@
 import React, { memo } from 'react';
 import {
+  Modal,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -12,8 +13,8 @@ import { AppInput } from '@components/Input';
 import { Button } from '@components/Button';
 import { AppText } from '@components/Text';
 import { useTheme } from '@hooks/useTheme';
+import { useI18n, type TranslationKey } from '@src/i18n';
 import { scale, verticalScale } from '@utils/scale';
-import { STAGE_LABELS } from '../constants';
 import { useVocabularyDashboard } from '../hooks/useVocabularyDashboard';
 import type { ReviewQueueItem, TopicItem, VocabularyItem } from '../types';
 
@@ -101,6 +102,7 @@ const StatCard = ({ label, value, tone }: StatCardProps) => {
 
 const ReviewCard = ({ item, onAnswer }: ReviewCardProps) => {
   const { borderRadius, colors, spacing } = useTheme();
+  const { t } = useI18n();
   const containerStyle: ViewStyle = {
     backgroundColor: colors.surface,
     borderRadius: borderRadius.lg,
@@ -121,7 +123,7 @@ const ReviewCard = ({ item, onAnswer }: ReviewCardProps) => {
   return (
     <View style={containerStyle}>
       <AppText variant="label" color={colors.textSecondary}>
-        {STAGE_LABELS[item.review.stage]}
+        {t(`vocabulary_stage_${item.review.stage}`)}
       </AppText>
       <AppText variant="h5" style={metaStyle}>
         {item.vocabulary.word}
@@ -135,11 +137,14 @@ const ReviewCard = ({ item, onAnswer }: ReviewCardProps) => {
         {item.vocabulary.meanings[0]}
       </AppText>
       <AppText variant="bodySm" color={colors.textSecondary} style={metaStyle}>
-        Streak {item.review.streak} · Mastery {item.review.masteryLevel}%
+        {t('vocabulary_streakMastery', {
+          streak: item.review.streak,
+          mastery: item.review.masteryLevel,
+        })}
       </AppText>
       <View style={actionsStyle}>
         <Button
-          label="Again"
+          label={t('vocabulary_answerAgain')}
           variant="outline"
           size="sm"
           fullWidth
@@ -147,7 +152,7 @@ const ReviewCard = ({ item, onAnswer }: ReviewCardProps) => {
           style={styles.flexButton}
         />
         <Button
-          label="I knew it"
+          label={t('vocabulary_answerKnown')}
           size="sm"
           fullWidth
           onPress={() => onAnswer(item.vocabulary.id, true)}
@@ -160,6 +165,7 @@ const ReviewCard = ({ item, onAnswer }: ReviewCardProps) => {
 
 const SavedWordCard = ({ item, topicMap }: SavedWordCardProps) => {
   const { borderRadius, colors, spacing } = useTheme();
+  const { t, locale } = useI18n();
   const containerStyle: ViewStyle = {
     backgroundColor: colors.surface,
     borderRadius: borderRadius.lg,
@@ -171,7 +177,7 @@ const SavedWordCard = ({ item, topicMap }: SavedWordCardProps) => {
   const tags = item.topicIds
     .map(topicId => topicMap.get(topicId))
     .filter((topic): topic is TopicItem => Boolean(topic));
-  const updatedLabel = new Date(item.updatedAt).toLocaleDateString();
+  const updatedLabel = new Date(item.updatedAt).toLocaleDateString(locale);
 
   return (
     <View style={containerStyle}>
@@ -185,7 +191,7 @@ const SavedWordCard = ({ item, topicMap }: SavedWordCardProps) => {
         {item.meanings.slice(0, 2).join(' · ')}
       </AppText>
       <AppText variant="caption" color={colors.textSecondary} style={styles.metaSpacing}>
-        Updated {updatedLabel}
+        {t('vocabulary_updatedAt', { date: updatedLabel })}
       </AppText>
       <View style={styles.topicRow}>
         {tags.map(topic => (
@@ -198,11 +204,16 @@ const SavedWordCard = ({ item, topicMap }: SavedWordCardProps) => {
 
 const VocabularyHomeScreen = memo(() => {
   const { borderRadius, colors, spacing } = useTheme();
+  const { t } = useI18n();
   const {
+    cancelSaveWord,
+    confirmSaveWord,
     dashboard,
     error,
+    isAudioPlaying,
     isBusy,
     isRefreshing,
+    isTopicPickerVisible,
     openAudio,
     preview,
     saveWord,
@@ -247,229 +258,314 @@ const VocabularyHomeScreen = memo(() => {
     borderColor: colors.border,
     marginTop: spacing[5],
   };
+  const pronunciationButtonStyle: ViewStyle = {
+    width: scale(42),
+    height: scale(42),
+    borderRadius: borderRadius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: isAudioPlaying ? colors.primary : colors.surfaceSecondary,
+    borderWidth: 1,
+    borderColor: isAudioPlaying ? colors.primary : colors.border,
+  };
+  const partOfSpeechKeyMap: Record<string, TranslationKey> = {
+    verb: 'vocabulary_partOfSpeech_verb',
+    noun: 'vocabulary_partOfSpeech_noun',
+    adjective: 'vocabulary_partOfSpeech_adjective',
+    adverb: 'vocabulary_partOfSpeech_adverb',
+    pronoun: 'vocabulary_partOfSpeech_pronoun',
+    preposition: 'vocabulary_partOfSpeech_preposition',
+    conjunction: 'vocabulary_partOfSpeech_conjunction',
+    interjection: 'vocabulary_partOfSpeech_interjection',
+  };
+  const partOfSpeechLabel = preview?.partOfSpeech
+    ? t(partOfSpeechKeyMap[preview.partOfSpeech.toLowerCase()] ?? 'vocabulary_meanings')
+    : '';
 
   return (
-    <ScrollView
-      style={[styles.screen, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.contentContainer}
-      refreshControl={
-        <RefreshControl
-          refreshing={isRefreshing}
-          onRefresh={onRefresh}
-          tintColor={colors.primary}
-          colors={[colors.primary]}
-        />
-      }
-      showsVerticalScrollIndicator={false}
-    >
-      <View style={heroStyle}>
-        <AppText variant="h3">Build your vocabulary every day</AppText>
-        <AppText variant="body" color={colors.textSecondary} style={styles.heroSubtitle}>
-          Search a word, preview clean dictionary data, assign topics, and automatically schedule
-          spaced repetition reviews.
-        </AppText>
-
-        <AppInput
-          label="Search vocabulary"
-          value={searchTerm}
-          onChangeText={setSearchTerm}
-          autoCapitalize="none"
-          autoCorrect={false}
-          placeholder="Type an English word"
-          returnKeyType="search"
-          onSubmitEditing={searchWord}
-        />
-
-        <View style={styles.actionRow}>
-          <Button
-            label="Lookup word"
-            onPress={searchWord}
-            isLoading={isBusy}
-            style={styles.flexButton}
+    <>
+      <ScrollView
+        style={[styles.screen, { backgroundColor: colors.background }]}
+        contentContainerStyle={styles.contentContainer}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
           />
-          <Button
-            label="Refresh"
-            variant="secondary"
-            onPress={onRefresh}
-            style={styles.flexButton}
+        }
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={heroStyle}>
+          <AppText variant="h3">{t('vocabulary_heroTitle')}</AppText>
+          <AppText variant="body" color={colors.textSecondary} style={styles.heroSubtitle}>
+            {t('vocabulary_heroSubtitle')}
+          </AppText>
+
+          <AppInput
+            label={t('vocabulary_searchLabel')}
+            value={searchTerm}
+            onChangeText={setSearchTerm}
+            autoCapitalize="none"
+            autoCorrect={false}
+            placeholder={t('vocabulary_searchPlaceholder')}
+            returnKeyType="search"
+            onSubmitEditing={searchWord}
+          />
+
+          <View style={styles.actionRow}>
+            <Button
+              label={t('vocabulary_lookupWord')}
+              onPress={searchWord}
+              isLoading={isBusy}
+              style={styles.flexButton}
+            />
+            <Button
+              label={t('vocabulary_refresh')}
+              variant="secondary"
+              onPress={onRefresh}
+              style={styles.flexButton}
+            />
+          </View>
+
+          {error || successMessage ? (
+            <View style={bannerStyle}>
+              <AppText variant="bodySm" color={error ? colors.error : colors.success}>
+                {error ?? successMessage}
+              </AppText>
+            </View>
+          ) : null}
+        </View>
+
+        <View style={statRowStyle}>
+          <StatCard
+            label={t('vocabulary_savedWords')}
+            value={String(dashboard.stats.totalSaved)}
+            tone={colors.primary}
+          />
+          <StatCard
+            label={t('vocabulary_dueToday')}
+            value={String(dashboard.stats.dueToday)}
+            tone={colors.warning}
+          />
+          <StatCard
+            label={t('vocabulary_mastered')}
+            value={String(dashboard.stats.mastered)}
+            tone={colors.success}
           />
         </View>
 
-        {error || successMessage ? (
-          <View style={bannerStyle}>
-            <AppText variant="bodySm" color={error ? colors.error : colors.success}>
-              {error ?? successMessage}
-            </AppText>
+        {preview ? (
+          <View style={previewCardStyle}>
+            <View style={styles.previewHeader}>
+              <View style={styles.previewHeaderContent}>
+                <AppText variant="h4">{preview.word}</AppText>
+                {preview.summaryMeaning ? (
+                  <AppText variant="h6" color={colors.primary} style={styles.summaryMeaningInline}>
+                    {preview.summaryMeaning}
+                  </AppText>
+                ) : null}
+                {preview.phonetic ? (
+                  <AppText variant="bodySm" color={colors.textSecondary} style={styles.metaSpacing}>
+                    {[partOfSpeechLabel, preview.phonetic].filter(Boolean).join(' · ')}
+                  </AppText>
+                ) : partOfSpeechLabel ? (
+                  <AppText variant="bodySm" color={colors.textSecondary} style={styles.metaSpacing}>
+                    {partOfSpeechLabel}
+                  </AppText>
+                ) : null}
+              </View>
+
+              {preview.audio ? (
+                <TouchableOpacity
+                  activeOpacity={0.82}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    isAudioPlaying
+                      ? t('vocabulary_stopPronunciationAccessibility')
+                      : t('vocabulary_playPronunciationAccessibility')
+                  }
+                  onPress={openAudio}
+                  style={pronunciationButtonStyle}
+                >
+                  <AppText
+                    variant="h6"
+                    color={isAudioPlaying ? colors.textInverse : colors.primary}
+                  >
+                    {'\u{1F50A}'}
+                  </AppText>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+            <View style={{ marginTop: spacing[4] }}>
+              {preview.meanings.map((meaning, index) => (
+                <AppText key={meaning} variant="body" style={styles.listItem}>
+                  {index + 1}. {meaning}
+                </AppText>
+              ))}
+            </View>
+
+            {preview.examples.length > 0 ? (
+              <>
+                <AppText variant="label" style={sectionHeaderStyle}>
+                  {t('vocabulary_examples')}
+                </AppText>
+                {preview.examples.map(example => (
+                  <AppText
+                    key={example}
+                    variant="bodySm"
+                    color={colors.textSecondary}
+                    style={styles.listItem}
+                  >
+                    "{example}"
+                  </AppText>
+                ))}
+              </>
+            ) : null}
+
+            {preview.synonyms.length > 0 ? (
+              <AppText variant="bodySm" color={colors.textSecondary} style={styles.metaSpacing}>
+                {t('vocabulary_synonyms', { items: preview.synonyms.join(', ') })}
+              </AppText>
+            ) : null}
+
+            {preview.antonyms.length > 0 ? (
+              <AppText variant="bodySm" color={colors.textSecondary} style={styles.metaSpacing}>
+                {t('vocabulary_antonyms', { items: preview.antonyms.join(', ') })}
+              </AppText>
+            ) : null}
+
+            <View style={styles.previewFooter}>
+              <AppText variant="bodySm" color={colors.textSecondary}>
+                {t('vocabulary_saveHint')}
+              </AppText>
+              <Button label={t('vocabulary_saveWord')} onPress={saveWord} isLoading={isBusy} />
+            </View>
           </View>
         ) : null}
-      </View>
 
-      <View style={statRowStyle}>
-        <StatCard
-          label="Saved words"
-          value={String(dashboard.stats.totalSaved)}
-          tone={colors.primary}
-        />
-        <StatCard
-          label="Due today"
-          value={String(dashboard.stats.dueToday)}
-          tone={colors.warning}
-        />
-        <StatCard label="Mastered" value={String(dashboard.stats.mastered)} tone={colors.success} />
-      </View>
-
-      {preview ? (
-        <View style={previewCardStyle}>
-          <AppText variant="label" color={colors.textSecondary}>
-            Dictionary preview
+        <View style={styles.section}>
+          <AppText variant="h5" style={sectionHeaderStyle}>
+            {t('vocabulary_reviewQueue')}
           </AppText>
-          <AppText variant="h4" style={styles.metaSpacing}>
-            {preview.word}
-          </AppText>
-          {preview.phonetic ? (
-            <AppText variant="bodySm" color={colors.textSecondary} style={styles.metaSpacing}>
-              {preview.phonetic}
-            </AppText>
-          ) : null}
+          {dashboard.dueReviews.length > 0 ? (
+            dashboard.dueReviews.map(item => (
+              <ReviewCard key={item.review.id} item={item} onAnswer={submitReview} />
+            ))
+          ) : (
+            <View
+              style={[
+                styles.emptyCard,
+                { backgroundColor: colors.surfaceSecondary, borderRadius: borderRadius.xl },
+              ]}
+            >
+              <AppText variant="body" align="center">
+                {t('vocabulary_noReviews')}
+              </AppText>
+              <AppText
+                variant="bodySm"
+                align="center"
+                color={colors.textSecondary}
+                style={styles.metaSpacing}
+              >
+                {t('vocabulary_noReviewsHint')}
+              </AppText>
+            </View>
+          )}
+        </View>
 
-          {preview.audio ? (
-            <Button label="Open pronunciation" variant="ghost" size="sm" onPress={openAudio} />
-          ) : null}
-
-          <AppText variant="label" style={sectionHeaderStyle}>
-            Assign topics
+        <View style={styles.section}>
+          <AppText variant="h5" style={sectionHeaderStyle}>
+            {t('vocabulary_topicLibrary')}
           </AppText>
           <View style={styles.topicRow}>
             {dashboard.topics.map(topic => (
-              <TopicChip
-                key={topic.id}
-                topic={topic}
-                selected={selectedTopicIds.includes(topic.id)}
-                onPress={toggleTopic}
-              />
+              <TopicChip key={topic.id} topic={topic} selected={false} />
             ))}
           </View>
+        </View>
 
-          <AppText variant="label" style={sectionHeaderStyle}>
-            Meanings
+        <View style={styles.section}>
+          <AppText variant="h5" style={sectionHeaderStyle}>
+            {t('vocabulary_recentlySaved')}
           </AppText>
-          {preview.meanings.map(meaning => (
-            <AppText key={meaning} variant="body" style={styles.listItem}>
-              • {meaning}
-            </AppText>
-          ))}
-
-          {preview.examples.length > 0 ? (
-            <>
-              <AppText variant="label" style={sectionHeaderStyle}>
-                Examples
+          {dashboard.vocabulary.length > 0 ? (
+            dashboard.vocabulary
+              .slice(0, 6)
+              .map(item => <SavedWordCard key={item.id} item={item} topicMap={topicMap} />)
+          ) : (
+            <View
+              style={[
+                styles.emptyCard,
+                { backgroundColor: colors.surfaceSecondary, borderRadius: borderRadius.xl },
+              ]}
+            >
+              <AppText variant="body" align="center">
+                {t('vocabulary_emptyVault')}
               </AppText>
-              {preview.examples.map(example => (
-                <AppText
-                  key={example}
-                  variant="bodySm"
-                  color={colors.textSecondary}
-                  style={styles.listItem}
-                >
-                  “{example}”
-                </AppText>
+              <AppText
+                variant="bodySm"
+                align="center"
+                color={colors.textSecondary}
+                style={styles.metaSpacing}
+              >
+                {t('vocabulary_emptyVaultHint')}
+              </AppText>
+            </View>
+          )}
+        </View>
+      </ScrollView>
+
+      <Modal transparent visible={isTopicPickerVisible} animationType="fade" statusBarTranslucent>
+        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+          <View
+            style={[
+              styles.topicPickerCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                borderRadius: borderRadius.xl,
+                padding: spacing[5],
+              },
+            ]}
+          >
+            <AppText variant="h6">{t('vocabulary_topicPickerTitle')}</AppText>
+            <AppText variant="bodySm" color={colors.textSecondary} style={styles.topicPickerHint}>
+              {t('vocabulary_topicPickerHint')}
+            </AppText>
+
+            <View style={styles.topicRow}>
+              {dashboard.topics.map(topic => (
+                <TopicChip
+                  key={topic.id}
+                  topic={topic}
+                  selected={selectedTopicIds.includes(topic.id)}
+                  onPress={toggleTopic}
+                />
               ))}
-            </>
-          ) : null}
+            </View>
 
-          {preview.synonyms.length > 0 ? (
-            <AppText variant="bodySm" color={colors.textSecondary} style={styles.metaSpacing}>
-              Synonyms: {preview.synonyms.join(', ')}
-            </AppText>
-          ) : null}
-
-          {preview.antonyms.length > 0 ? (
-            <AppText variant="bodySm" color={colors.textSecondary} style={styles.metaSpacing}>
-              Antonyms: {preview.antonyms.join(', ')}
-            </AppText>
-          ) : null}
-
-          <View style={styles.previewFooter}>
-            <AppText variant="bodySm" color={colors.textSecondary}>
-              Saving will persist this word locally and create a review plan: Day 0, +1, +3, +7,
-              +14.
-            </AppText>
-            <Button label="Save vocabulary" onPress={saveWord} isLoading={isBusy} />
+            <View style={styles.topicPickerActions}>
+              <Button
+                label={t('vocabulary_topicPickerCancel')}
+                onPress={cancelSaveWord}
+                variant="secondary"
+                fullWidth
+                style={styles.flexButton}
+              />
+              <Button
+                label={t('vocabulary_topicPickerConfirm')}
+                onPress={confirmSaveWord}
+                isLoading={isBusy}
+                fullWidth
+                style={styles.flexButton}
+              />
+            </View>
           </View>
         </View>
-      ) : null}
-
-      <View style={styles.section}>
-        <AppText variant="h5" style={sectionHeaderStyle}>
-          Review queue
-        </AppText>
-        {dashboard.dueReviews.length > 0 ? (
-          dashboard.dueReviews.map(item => (
-            <ReviewCard key={item.review.id} item={item} onAnswer={submitReview} />
-          ))
-        ) : (
-          <View
-            style={[
-              styles.emptyCard,
-              { backgroundColor: colors.surfaceSecondary, borderRadius: borderRadius.xl },
-            ]}
-          >
-            <AppText variant="body" align="center">
-              No reviews due right now.
-            </AppText>
-            <AppText
-              variant="bodySm"
-              align="center"
-              color={colors.textSecondary}
-              style={styles.metaSpacing}
-            >
-              Save a word and the first review appears immediately.
-            </AppText>
-          </View>
-        )}
-      </View>
-
-      <View style={styles.section}>
-        <AppText variant="h5" style={sectionHeaderStyle}>
-          Topic library
-        </AppText>
-        <View style={styles.topicRow}>
-          {dashboard.topics.map(topic => (
-            <TopicChip key={topic.id} topic={topic} selected={false} />
-          ))}
-        </View>
-      </View>
-
-      <View style={styles.section}>
-        <AppText variant="h5" style={sectionHeaderStyle}>
-          Recently saved
-        </AppText>
-        {dashboard.vocabulary.length > 0 ? (
-          dashboard.vocabulary
-            .slice(0, 6)
-            .map(item => <SavedWordCard key={item.id} item={item} topicMap={topicMap} />)
-        ) : (
-          <View
-            style={[
-              styles.emptyCard,
-              { backgroundColor: colors.surfaceSecondary, borderRadius: borderRadius.xl },
-            ]}
-          >
-            <AppText variant="body" align="center">
-              Your vocabulary vault is empty.
-            </AppText>
-            <AppText
-              variant="bodySm"
-              align="center"
-              color={colors.textSecondary}
-              style={styles.metaSpacing}
-            >
-              Start with a lookup above to seed your first words.
-            </AppText>
-          </View>
-        )}
-      </View>
-    </ScrollView>
+      </Modal>
+    </>
   );
 });
 
@@ -506,9 +602,38 @@ const styles = StyleSheet.create({
   metaSpacing: {
     marginTop: scale(8),
   } as TextStyle,
+  previewHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: scale(12),
+  } as ViewStyle,
+  previewHeaderContent: {
+    flex: 1,
+  } as ViewStyle,
+  summaryMeaningInline: {
+    marginTop: scale(8),
+  } as TextStyle,
   previewFooter: {
     marginTop: scale(20),
     gap: scale(12),
+  } as ViewStyle,
+  modalOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: scale(20),
+  } as ViewStyle,
+  topicPickerCard: {
+    borderWidth: 1,
+  } as ViewStyle,
+  topicPickerHint: {
+    marginTop: scale(8),
+    marginBottom: scale(16),
+  } as TextStyle,
+  topicPickerActions: {
+    flexDirection: 'row',
+    gap: scale(12),
+    marginTop: scale(20),
   } as ViewStyle,
   section: {
     marginTop: scale(24),

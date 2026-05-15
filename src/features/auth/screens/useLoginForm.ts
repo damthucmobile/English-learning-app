@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import type { TranslationKey } from '@src/i18n';
 
 interface FormValues {
   email: string;
@@ -12,27 +13,28 @@ interface FormErrors {
 
 interface UseFormOptions {
   onSubmit: (values: FormValues) => Promise<void>;
+  t: (key: TranslationKey) => string;
 }
 
-const validate = (values: FormValues): FormErrors => {
+const validate = (values: FormValues, t: UseFormOptions['t']): FormErrors => {
   const errors: FormErrors = {};
 
   if (!values.email.trim()) {
-    errors.email = 'Email is required';
+    errors.email = t('login_errorEmailRequired');
   } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
-    errors.email = 'Enter a valid email address';
+    errors.email = t('login_errorEmailInvalid');
   }
 
   if (!values.password) {
-    errors.password = 'Password is required';
+    errors.password = t('login_errorPasswordRequired');
   } else if (values.password.length < 6) {
-    errors.password = 'Password must be at least 6 characters';
+    errors.password = t('login_errorPasswordMinLength');
   }
 
   return errors;
 };
 
-export const useForm = ({ onSubmit }: UseFormOptions) => {
+export const useForm = ({ onSubmit, t }: UseFormOptions) => {
   const [values, setValues] = useState<FormValues>({
     email: 'test123@gmail.com',
     password: '1234567890',
@@ -46,14 +48,14 @@ export const useForm = ({ onSubmit }: UseFormOptions) => {
   }, []);
 
   const handleSubmit = useCallback(async () => {
-    const validationErrors = validate(values);
+    const validationErrors = validate(values, t);
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       return;
     }
     setErrors({});
     await onSubmit(values);
-  }, [values, onSubmit]);
+  }, [values, onSubmit, t]);
 
   return { values, errors, handleChange, handleSubmit };
 };

@@ -105,9 +105,34 @@ User can:
 - enter English word
 - search word
 - preview meaning
-- listen pronunciation
+- listen pronunciation directly inside the app via a speaker icon button
 - view examples
 - save vocabulary
+
+Topic assignment on save requirements:
+
+- topic selection should be asked when the user saves a vocabulary item, not preselected in advance on the preview by default
+- when the user taps save, show a topic selection step so they can choose matching topics manually
+- if the user does not choose any topic, the app should auto-detect suitable topics from the word content and save with those topics
+- auto-detection should happen in the data/service layer, not by hardcoded UI-only behavior
+- if no strong match is found, fall back to a sensible default topic
+
+Pronunciation playback requirements:
+
+- replace text actions like "Open pronunciation" with a speaker icon button
+- play audio directly inside the app
+- do not open the pronunciation URL in an external browser or player
+- support play/stop interaction on the same control
+- keep the control accessible with a proper accessibility label
+
+Meaning translation requirements:
+
+- after lookup, the `Meanings` section must be translated to the app's current language
+- current supported display languages are `vi` and `en`
+- if app language is `en`, meanings can stay in the original English definition
+- if app language is `vi`, meanings should be translated into Vietnamese before showing the preview
+- the translation step should happen in the vocabulary data/service layer, not by hardcoding text in UI
+- if translation fails, fall back safely to the original English meanings
 
 After saving:
 
