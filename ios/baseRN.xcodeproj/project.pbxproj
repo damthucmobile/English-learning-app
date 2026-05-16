@@ -12,6 +12,7 @@
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		937B4BB54B94E1427DA7D47F /* libPods-baseRN.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 3B73CA6423F3C13233AC4906 /* libPods-baseRN.a */; };
+		DEBF83972FB8102D00C78EA8 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = DEBF83962FB8102D00C78EA8 /* GoogleService-Info.plist */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -24,6 +25,7 @@
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = baseRN/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		8687F18BF050FBA90B8FDE3A /* Pods-baseRN.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-baseRN.debug.xcconfig"; path = "Target Support Files/Pods-baseRN/Pods-baseRN.debug.xcconfig"; sourceTree = "<group>"; };
 		BC561EC488332B9640DA616B /* Pods-baseRN.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-baseRN.release.xcconfig"; path = "Target Support Files/Pods-baseRN/Pods-baseRN.release.xcconfig"; sourceTree = "<group>"; };
+		DEBF83962FB8102D00C78EA8 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
@@ -47,6 +49,7 @@
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
 				13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */,
+				DEBF83962FB8102D00C78EA8 /* GoogleService-Info.plist */,
 			);
 			name = baseRN;
 			sourceTree = "<group>";
@@ -160,6 +163,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
+				DEBF83972FB8102D00C78EA8 /* GoogleService-Info.plist in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				081B7EF5E769F664793339F7 /* PrivacyInfo.xcprivacy in Resources */,
 			);
