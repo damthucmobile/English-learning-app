@@ -21,6 +21,10 @@ export interface VocabularyItem {
   topicIds: string[];
   createdAt: string;
   updatedAt: string;
+  reminderEnabled?: boolean;
+  reminderAt?: string | null;
+  lastSyncedAt?: string | null;
+  syncStatus?: 'synced' | 'pending' | 'failed';
 }
 
 export interface TopicItem {
@@ -43,6 +47,8 @@ export interface ReviewSchedule {
   masteryLevel: number;
   createdAt: string;
   updatedAt: string;
+  lastSyncedAt?: string | null;
+  syncStatus?: 'synced' | 'pending' | 'failed';
 }
 
 export interface VocabularyPreview {

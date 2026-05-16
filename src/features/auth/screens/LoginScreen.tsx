@@ -11,7 +11,7 @@ import {
 import { useTheme } from '@hooks/useTheme';
 import { useAppDispatch } from '@hooks/useAppDispatch';
 import { useAppSelector } from '@hooks/useAppSelector';
-import { clearError, setUser } from '@store/slices/authSlice';
+import { clearError, loginAsync } from '@store/slices/authSlice';
 import { Button } from '@components/Button';
 import { AppText } from '@components/Text';
 import { AppInput } from '@components/Input';
@@ -34,16 +34,9 @@ const LoginScreen = memo(() => {
   const passwordRef = useRef<TextInput>(null);
 
   const { values, errors, handleChange, handleSubmit } = useForm({
-    onSubmit: async ({ email, password: _password }) => {
+    onSubmit: async ({ email, password }) => {
       dispatch(clearError());
-      //   await dispatch(loginAsync({ email, password }));
-      dispatch(
-        setUser({
-          id: '123',
-          name: 'John Doe',
-          email,
-        }),
-      );
+      await dispatch(loginAsync({ email, password })).unwrap();
     },
     t,
   });

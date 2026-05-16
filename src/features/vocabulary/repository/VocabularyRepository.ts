@@ -1,6 +1,8 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { firebaseAuthService } from '@services/firebase';
+import { localDatabaseService } from '@services/localdb';
+import { offlineSyncService } from '@services/sync';
 import { Logger } from '@utils/logger';
-import { DEFAULT_TOPICS, TOPIC_KEYWORDS, VOCABULARY_STORAGE_KEYS } from '../constants';
+import { DEFAULT_TOPICS, TOPIC_KEYWORDS } from '../constants';
 import { createInitialReviewSchedule, getNextReviewSchedule, isDueToday } from '../utils/srs';
 import type {
   ReviewQueueItem,
@@ -15,6 +17,17 @@ const createId = (prefix: string): string =>
   `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 class VocabularyRepository {
+  private async getRequiredUserId(): Promise<string> {
+    await localDatabaseService.init();
+    const userId = firebaseAuthService.currentUserId;
+
+    if (!userId) {
+      throw new Error('User must be authenticated to access vocabulary data.');
+    }
+
+    return userId;
+  }
+
   private detectTopicIds(preview: VocabularyPreview): string[] {
     const searchableText = [
       preview.word,
@@ -38,32 +51,7 @@ class VocabularyRepository {
     return ['daily-life'];
   }
 
-  private async readCollection<T>(key: string, fallback: T): Promise<T> {
-    const value = await AsyncStorage.getItem(key);
-    if (!value) {
-      return fallback;
-    }
-
-    try {
-      return JSON.parse(value) as T;
-    } catch (error) {
-      Logger.error(`Failed to parse storage key: ${key}`, error, 'Vocabulary');
-      return fallback;
-    }
-  }
-
-  private async writeCollection<T>(key: string, value: T): Promise<void> {
-    await AsyncStorage.setItem(key, JSON.stringify(value));
-  }
-
   async ensureDefaultTopics(): Promise<TopicItem[]> {
-    const topics = await this.readCollection<TopicItem[]>(VOCABULARY_STORAGE_KEYS.topics, []);
-
-    if (topics.length > 0) {
-      return topics;
-    }
-
-    await this.writeCollection(VOCABULARY_STORAGE_KEYS.topics, DEFAULT_TOPICS);
     return [...DEFAULT_TOPICS];
   }
 
@@ -72,14 +60,17 @@ class VocabularyRepository {
   }
 
   async listVocabulary(): Promise<VocabularyItem[]> {
-    return this.readCollection<VocabularyItem[]>(VOCABULARY_STORAGE_KEYS.vocabulary, []);
+    const userId = await this.getRequiredUserId();
+    return localDatabaseService.listVocabulary(userId);
   }
 
   async listReviews(): Promise<ReviewSchedule[]> {
-    return this.readCollection<ReviewSchedule[]>(VOCABULARY_STORAGE_KEYS.reviews, []);
+    const userId = await this.getRequiredUserId();
+    return localDatabaseService.listReviews(userId);
   }
 
   async saveVocabulary(preview: VocabularyPreview, topicIds: string[]): Promise<VocabularyItem> {
+    const userId = await this.getRequiredUserId();
     const now = new Date().toISOString();
     const vocabulary = await this.listVocabulary();
     const reviews = await this.listReviews();
@@ -99,6 +90,9 @@ class VocabularyRepository {
           antonyms: preview.antonyms,
           topicIds: Array.from(new Set([...existing.topicIds, ...resolvedTopicIds])),
           updatedAt: now,
+          reminderEnabled: existing.reminderEnabled ?? true,
+          reminderAt: existing.reminderAt ?? null,
+          syncStatus: 'pending',
         }
       : {
           id: createId('vocab'),
@@ -112,25 +106,35 @@ class VocabularyRepository {
           topicIds: resolvedTopicIds,
           createdAt: now,
           updatedAt: now,
+          reminderEnabled: true,
+          reminderAt: null,
+          syncStatus: 'pending',
         };
 
-    const nextVocabulary = existing
-      ? vocabulary.map(item => (item.id === existing.id ? nextItem : item))
-      : [nextItem, ...vocabulary];
+    const existingReview = reviews.find(review => review.vocabularyId === nextItem.id);
+    const review = existingReview
+      ? existingReview
+      : { ...createInitialReviewSchedule(nextItem.id), syncStatus: 'pending' as const };
 
-    const nextReviews = reviews.some(review => review.vocabularyId === nextItem.id)
-      ? reviews
-      : [createInitialReviewSchedule(nextItem.id), ...reviews];
+    await localDatabaseService.withTransaction(async () => {
+      await localDatabaseService.saveVocabularyItem(userId, nextItem, 'pending');
+      await localDatabaseService.saveReviewSchedule(
+        userId,
+        existingReview
+          ? { ...existingReview, syncStatus: existingReview.syncStatus ?? 'synced' }
+          : review,
+        existingReview?.syncStatus ?? 'pending',
+      );
+    });
 
-    await Promise.all([
-      this.writeCollection(VOCABULARY_STORAGE_KEYS.vocabulary, nextVocabulary),
-      this.writeCollection(VOCABULARY_STORAGE_KEYS.reviews, nextReviews),
-    ]);
+    await offlineSyncService.syncScheduledReminders(userId);
+    await offlineSyncService.syncIfOnline(userId);
 
     return nextItem;
   }
 
   async submitReview(vocabularyId: string, isCorrect: boolean): Promise<void> {
+    const userId = await this.getRequiredUserId();
     const reviews = await this.listReviews();
     const current = reviews.find(review => review.vocabularyId === vocabularyId);
 
@@ -142,7 +146,18 @@ class VocabularyRepository {
       review.vocabularyId === vocabularyId ? getNextReviewSchedule(review, isCorrect) : review,
     );
 
-    await this.writeCollection(VOCABULARY_STORAGE_KEYS.reviews, nextReviews);
+    const updatedReview = nextReviews.find(review => review.vocabularyId === vocabularyId);
+    if (!updatedReview) {
+      return;
+    }
+
+    await localDatabaseService.saveReviewSchedule(
+      userId,
+      { ...updatedReview, syncStatus: 'pending' },
+      'pending',
+    );
+    await offlineSyncService.syncScheduledReminders(userId);
+    await offlineSyncService.syncIfOnline(userId);
   }
 
   async getDashboardData(): Promise<VocabularyDashboardData> {

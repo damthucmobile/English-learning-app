@@ -1,8 +1,14 @@
 import messaging from '@react-native-firebase/messaging';
-import notifee, { AndroidImportance, EventType } from '@notifee/react-native';
+import notifee, {
+  AlarmType,
+  AndroidImportance,
+  EventType,
+  TriggerType,
+} from '@notifee/react-native';
 import type { FirebaseMessagingTypes } from '@react-native-firebase/messaging';
 import { Logger } from '@utils/logger';
 import { Platform } from 'react-native';
+import type { ScheduledReviewReminder } from '@services/firebase';
 
 export type NotificationPayload = {
   title: string;
@@ -21,17 +27,23 @@ export type NotificationPayload = {
  */
 class NotificationService {
   private fcmToken: string | null = null;
+  private isInitialised = false;
 
   // ---------------------------------------------------------------------------
   // Initialise
   // ---------------------------------------------------------------------------
   async init(): Promise<void> {
+    if (this.isInitialised) {
+      return;
+    }
+
     await this.requestPermission();
-    await this.createAndroidChannel();
+    await this.createAndroidChannels();
     this.registerBackgroundHandler();
     this.registerForegroundHandler();
     this.registerQuitStateHandler();
     await this.getToken();
+    this.isInitialised = true;
     Logger.info('NotificationService initialised', null, 'Notifications');
   }
 
@@ -85,11 +97,20 @@ class NotificationService {
   // ---------------------------------------------------------------------------
   // Android notification channel
   // ---------------------------------------------------------------------------
-  private async createAndroidChannel(): Promise<void> {
+  private async createAndroidChannels(): Promise<void> {
     if (Platform.OS !== 'android') return;
+
     await notifee.createChannel({
       id: 'default',
       name: 'Default Channel',
+      importance: AndroidImportance.HIGH,
+      vibration: true,
+      sound: 'default',
+    });
+
+    await notifee.createChannel({
+      id: 'vocabulary-reminders',
+      name: 'Vocabulary Reminders',
       importance: AndroidImportance.HIGH,
       vibration: true,
       sound: 'default',
@@ -150,13 +171,6 @@ class NotificationService {
   // Background handler (app in background/killed)
   // ---------------------------------------------------------------------------
   private registerBackgroundHandler(): void {
-    messaging().setBackgroundMessageHandler(
-      async (remoteMessage: FirebaseMessagingTypes.RemoteMessage) => {
-        Logger.info('Background FCM message received', remoteMessage.messageId, 'Notifications');
-        // Background processing only — no UI updates
-      },
-    );
-
     notifee.onBackgroundEvent(async ({ type, detail }) => {
       if (type === EventType.PRESS) {
         Logger.info('Background notification pressed', detail.notification?.id, 'Notifications');
@@ -206,6 +220,54 @@ class NotificationService {
 
   async clearBadge(): Promise<void> {
     await notifee.setBadgeCount(0);
+  }
+
+  async syncReviewReminders(reminders: ScheduledReviewReminder[]): Promise<void> {
+    const managedIds = (await notifee.getTriggerNotificationIds()).filter(id =>
+      id.startsWith('review-reminder-'),
+    );
+
+    if (managedIds.length > 0) {
+      await notifee.cancelTriggerNotifications(managedIds);
+    }
+
+    const upcomingReminders = reminders
+      .filter(reminder => new Date(reminder.nextReviewAt).getTime() > Date.now())
+      .slice(0, 32);
+
+    await Promise.all(
+      upcomingReminders.map(reminder =>
+        notifee.createTriggerNotification(
+          {
+            id: `review-reminder-${reminder.reviewId}`,
+            title: 'Vocabulary reminder',
+            body: `Review "${reminder.word}" before you forget it.`,
+            data: {
+              vocabularyId: reminder.vocabularyId,
+              reviewId: reminder.reviewId,
+              type: 'vocabulary-review',
+            },
+            android: {
+              channelId: 'vocabulary-reminders',
+              pressAction: { id: 'default' },
+              importance: AndroidImportance.HIGH,
+              smallIcon: 'ic_launcher',
+            },
+            ios: {
+              sound: 'default',
+            },
+          },
+          {
+            type: TriggerType.TIMESTAMP,
+            timestamp: new Date(reminder.nextReviewAt).getTime(),
+            alarmManager:
+              Platform.OS === 'android'
+                ? { type: AlarmType.SET_EXACT_AND_ALLOW_WHILE_IDLE }
+                : undefined,
+          },
+        ),
+      ),
+    );
   }
 }
 

@@ -1,18 +1,14 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
-import { apiClient } from '@services/api';
+import { firebaseAuthService, firebaseUserService, type AuthUserProfile } from '@services/firebase';
+import { localDatabaseService } from '@services/localdb';
 import { SecureStorage } from '@services/storage';
 import { Logger } from '@utils/logger';
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
-export interface User {
-  id: string;
-  email: string;
-  name: string;
-  avatar?: string;
-}
+export type User = AuthUserProfile;
 
 interface AuthState {
   user: User | null;
@@ -26,12 +22,6 @@ interface LoginCredentials {
   password: string;
 }
 
-interface AuthResponse {
-  user: User;
-  accessToken: string;
-  refreshToken: string;
-}
-
 // ---------------------------------------------------------------------------
 // Async thunks
 // ---------------------------------------------------------------------------
@@ -39,15 +29,13 @@ export const loginAsync = createAsyncThunk<User, LoginCredentials>(
   'auth/login',
   async (credentials, { rejectWithValue }) => {
     try {
-      const { data } = await apiClient.post<AuthResponse>('/auth/login', credentials);
-      await SecureStorage.setAccessToken(data.accessToken);
-      await SecureStorage.setRefreshToken(data.refreshToken);
-      Logger.info('Login successful', { userId: data.user.id }, 'AuthSlice');
-      return data.user;
+      const credential = await firebaseAuthService.signIn(credentials.email, credentials.password);
+      const profile = await firebaseUserService.ensureUserProfile(credential.user);
+      await localDatabaseService.upsertUserProfile(profile, 'synced');
+      Logger.info('Firebase login successful', { userId: profile.id }, 'AuthSlice');
+      return profile;
     } catch (error: unknown) {
-      const msg =
-        (error as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        'Login failed. Please try again.';
+      const msg = (error as { message?: string })?.message ?? 'Login failed. Please try again.';
       return rejectWithValue(msg);
     }
   },
@@ -55,9 +43,9 @@ export const loginAsync = createAsyncThunk<User, LoginCredentials>(
 
 export const logoutAsync = createAsyncThunk<void, void>('auth/logout', async () => {
   try {
-    await apiClient.post('/auth/logout');
+    await firebaseAuthService.signOut();
   } catch {
-    // Best-effort logout — always clear local tokens even if the server call fails
+    // Best-effort logout — always clear local tokens even if Firebase sign out fails
   } finally {
     await SecureStorage.clearTokens();
   }
@@ -68,12 +56,24 @@ export const refreshUserAsync = createAsyncThunk<User, void>(
   'auth/refreshUser',
   async (_, { rejectWithValue }) => {
     try {
-      const { data } = await apiClient.get<User>('/auth/me');
-      return data;
+      const currentUser = firebaseAuthService.getCurrentUser();
+      if (!currentUser) {
+        throw new Error('No authenticated Firebase user.');
+      }
+
+      const remoteProfile = await firebaseUserService.ensureUserProfile(currentUser);
+      await localDatabaseService.upsertUserProfile(remoteProfile, 'synced');
+      return remoteProfile;
     } catch (error: unknown) {
-      const msg =
-        (error as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        'Failed to refresh user data.';
+      const localUserId = firebaseAuthService.currentUserId;
+      if (localUserId) {
+        const localProfile = await localDatabaseService.getUserProfile(localUserId);
+        if (localProfile) {
+          return localProfile;
+        }
+      }
+
+      const msg = (error as { message?: string })?.message ?? 'Failed to refresh user data.';
       return rejectWithValue(msg);
     }
   },
@@ -100,6 +100,7 @@ const authSlice = createSlice({
     clearAuth(state) {
       state.user = null;
       state.isAuthenticated = false;
+      state.isLoading = false;
       state.error = null;
     },
     clearError(state) {

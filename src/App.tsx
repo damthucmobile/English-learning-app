@@ -13,11 +13,19 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import { PersistGate } from 'redux-persist/integration/react';
+import { useFirebaseSession, useOfflineSync } from '@hooks/index';
 import { store, persistor } from '@store/index';
 import { RootNavigator } from '@navigation/RootNavigator';
 import { Loader } from '@components/Loader';
 import { useI18n } from '@src/i18n';
 import { StyleSheet } from 'react-native';
+
+const AppRuntime = () => {
+  useOfflineSync();
+  useFirebaseSession();
+
+  return <RootNavigator />;
+};
 
 const App = () => {
   const { t } = useI18n();
@@ -31,7 +39,7 @@ const App = () => {
             loading={<Loader visible message={t('common_loading')} />}
             persistor={persistor}
           >
-            <RootNavigator />
+            <AppRuntime />
           </PersistGate>
         </Provider>
       </SafeAreaProvider>
