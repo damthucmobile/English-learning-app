@@ -1,5 +1,5 @@
 import React, { useRef, memo, useState } from 'react';
-import { View, StyleSheet, type ViewStyle, type TextInput } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, type ViewStyle, type TextInput } from 'react-native';
 import { useTheme } from '@hooks/useTheme';
 import { useAppDispatch } from '@hooks/useAppDispatch';
 import { useAppSelector } from '@hooks/useAppSelector';
@@ -20,6 +20,37 @@ import { useI18n } from '@src/i18n';
 import { scale, verticalScale } from '@utils/scale';
 import { useForm } from '@src/features/auth/screens/useLoginForm';
 
+const normalizePhoneNumber = (value: string): string => {
+  const trimmed = value.trim();
+
+  if (!trimmed) {
+    return '';
+  }
+
+  const compact = trimmed.replace(/[()\s-]/g, '');
+
+  if (compact.startsWith('+')) {
+    return `+${compact.slice(1).replace(/\D/g, '')}`;
+  }
+
+  if (compact.startsWith('00')) {
+    return `+${compact.slice(2).replace(/\D/g, '')}`;
+  }
+
+  const digitsOnly = compact.replace(/\D/g, '');
+
+  // Support common VN local input like 0912345678 by normalizing to +84912345678.
+  if (digitsOnly.startsWith('0')) {
+    return `+84${digitsOnly.slice(1)}`;
+  }
+
+  return `+${digitsOnly}`;
+};
+
+const isValidPhoneNumber = (value: string): boolean => /^\+[1-9]\d{7,14}$/.test(value);
+
+type LoginMethod = 'email' | 'phone';
+
 /**
  * LoginScreen
  * - Form validation (email + password)
@@ -33,6 +64,7 @@ const LoginScreen = memo(() => {
   const { isLoading, error } = useAppSelector(state => state.auth);
   const passwordRef = useRef<TextInput>(null);
   const phoneCodeRef = useRef<TextInput>(null);
+  const [loginMethod, setLoginMethod] = useState<LoginMethod>('email');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [verificationCode, setVerificationCode] = useState('');
   const [phoneStepActive, setPhoneStepActive] = useState(false);
@@ -52,6 +84,7 @@ const LoginScreen = memo(() => {
 
   const handleGoogleSignIn = async () => {
     dispatch(clearError());
+    setPhoneError(null);
     try {
       await dispatch(loginWithGoogleAsync()).unwrap();
     } catch {
@@ -75,11 +108,18 @@ const LoginScreen = memo(() => {
       return;
     }
 
+    const normalizedPhoneNumber = normalizePhoneNumber(phoneNumber);
+    if (!isValidPhoneNumber(normalizedPhoneNumber)) {
+      setPhoneError(t('login_errorPhoneInvalidFormat'));
+      return;
+    }
+
     dispatch(clearError());
     setPhoneError(null);
 
     try {
-      await dispatch(sendPhoneVerificationCodeAsync(phoneNumber)).unwrap();
+      await dispatch(sendPhoneVerificationCodeAsync(normalizedPhoneNumber)).unwrap();
+      setPhoneNumber(normalizedPhoneNumber);
       setPhoneStepActive(true);
       phoneCodeRef.current?.focus();
     } catch {
@@ -110,6 +150,14 @@ const LoginScreen = memo(() => {
     dispatch(clearError());
   };
 
+  const handleChangeLoginMethod = (method: LoginMethod) => {
+    setLoginMethod(method);
+    setPhoneError(null);
+    dispatch(clearError());
+  };
+
+  const activeError = error ?? (loginMethod === 'phone' ? phoneError : null);
+
   return (
     <>
       <Screen
@@ -136,7 +184,47 @@ const LoginScreen = memo(() => {
         <View
           style={[styles.form, { backgroundColor: colors.surface, borderRadius: borderRadius.xl }]}
         >
-          {(error || phoneError) && (
+          <View
+            style={[
+              styles.tabRow,
+              {
+                backgroundColor: colors.surfaceSecondary,
+                borderRadius: borderRadius.lg,
+                marginBottom: spacing[4],
+              },
+            ]}
+          >
+            {(['email', 'phone'] as LoginMethod[]).map(method => {
+              const isActive = loginMethod === method;
+
+              return (
+                <TouchableOpacity
+                  key={method}
+                  style={[
+                    styles.tabButton,
+                    {
+                      backgroundColor: isActive ? colors.primary : 'transparent',
+                      borderRadius: borderRadius.md,
+                    },
+                  ]}
+                  activeOpacity={0.85}
+                  onPress={() => handleChangeLoginMethod(method)}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: isActive }}
+                  testID={`login-tab-${method}`}
+                >
+                  <AppText
+                    variant="button"
+                    style={{ color: isActive ? colors.textInverse : colors.textSecondary }}
+                  >
+                    {t(method === 'email' ? 'login_tabEmail' : 'login_tabPhone')}
+                  </AppText>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {activeError && (
             <View
               style={[
                 styles.errorBanner,
@@ -144,47 +232,127 @@ const LoginScreen = memo(() => {
               ]}
             >
               <AppText variant="bodySm" color={colors.error}>
-                {error ?? phoneError}
+                {activeError}
               </AppText>
             </View>
           )}
 
-          <AppInput
-            label={t('login_email')}
-            value={values.email}
-            onChangeText={text => handleChange('email', text)}
-            error={errors.email}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="next"
-            onSubmitEditing={() => passwordRef.current?.focus()}
-            placeholder={t('login_emailPlaceholder')}
-            testID="email-input"
-          />
+          {loginMethod === 'email' ? (
+            <>
+              <AppInput
+                label={t('login_email')}
+                value={values.email}
+                onChangeText={text => handleChange('email', text)}
+                error={errors.email}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                returnKeyType="next"
+                onSubmitEditing={() => passwordRef.current?.focus()}
+                placeholder={t('login_emailPlaceholder')}
+                testID="email-input"
+              />
 
-          <AppInput
-            ref={passwordRef}
-            label={t('login_password')}
-            value={values.password}
-            onChangeText={text => handleChange('password', text)}
-            error={errors.password}
-            isPassword
-            returnKeyType="done"
-            onSubmitEditing={handleSubmit}
-            placeholder="••••••••"
-            testID="password-input"
-          />
+              <AppInput
+                ref={passwordRef}
+                label={t('login_password')}
+                value={values.password}
+                onChangeText={text => handleChange('password', text)}
+                error={errors.password}
+                isPassword
+                returnKeyType="done"
+                onSubmitEditing={handleSubmit}
+                placeholder="••••••••"
+                testID="password-input"
+              />
 
-          <Button
-            label={t('login_signIn')}
-            onPress={handleSubmit}
-            isLoading={isLoading}
-            fullWidth
-            size="lg"
-            style={{ marginTop: spacing[2] }}
-            testID="login-button"
-          />
+              <Button
+                label={t('login_signIn')}
+                onPress={handleSubmit}
+                isLoading={isLoading}
+                fullWidth
+                size="lg"
+                style={{ marginTop: spacing[2] }}
+                testID="login-button"
+              />
+            </>
+          ) : (
+            <View style={styles.phoneSection}>
+              <AppText variant="label" color={colors.textPrimary} style={styles.phoneSectionTitle}>
+                {t('login_phoneSectionTitle')}
+              </AppText>
+              <AppText
+                variant="bodySm"
+                color={colors.textSecondary}
+                style={styles.phoneSectionHint}
+              >
+                {t('login_phoneSectionHint')}
+              </AppText>
+
+              <AppInput
+                label={t('login_phoneLabel')}
+                value={phoneNumber}
+                onChangeText={text => {
+                  setPhoneNumber(text);
+                  setPhoneError(null);
+                }}
+                keyboardType="phone-pad"
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder={t('login_phonePlaceholder')}
+                testID="phone-input"
+              />
+
+              <Button
+                label={t(phoneStepActive ? 'login_phoneResendCode' : 'login_phoneSendCode')}
+                onPress={handleSendPhoneCode}
+                variant="outline"
+                disabled={isLoading}
+                fullWidth
+                size="lg"
+                testID="phone-send-code-button"
+              />
+
+              {phoneStepActive && (
+                <>
+                  <AppInput
+                    ref={phoneCodeRef}
+                    label={t('login_phoneCodeLabel')}
+                    value={verificationCode}
+                    onChangeText={text => {
+                      setVerificationCode(text);
+                      setPhoneError(null);
+                    }}
+                    keyboardType="number-pad"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    placeholder={t('login_phoneCodePlaceholder')}
+                    testID="phone-code-input"
+                  />
+
+                  <Button
+                    label={t('login_phoneVerifyCode')}
+                    onPress={handleVerifyPhoneCode}
+                    disabled={isLoading}
+                    fullWidth
+                    size="lg"
+                    testID="phone-verify-code-button"
+                  />
+
+                  <Button
+                    label={t('login_phoneReset')}
+                    onPress={handleResetPhoneFlow}
+                    variant="ghost"
+                    disabled={isLoading}
+                    fullWidth
+                    size="md"
+                    style={{ marginTop: spacing[2] }}
+                    testID="phone-reset-button"
+                  />
+                </>
+              )}
+            </View>
+          )}
 
           <View style={[styles.dividerRow, { marginVertical: spacing[4] }]}>
             <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
@@ -214,78 +382,6 @@ const LoginScreen = memo(() => {
             style={{ marginTop: spacing[2] }}
             testID="anonymous-login-button"
           />
-
-          <View style={[styles.phoneSection, { marginTop: spacing[4] }]}>
-            <AppText variant="label" color={colors.textPrimary} style={styles.phoneSectionTitle}>
-              {t('login_phoneSectionTitle')}
-            </AppText>
-            <AppText variant="bodySm" color={colors.textSecondary} style={styles.phoneSectionHint}>
-              {t('login_phoneSectionHint')}
-            </AppText>
-
-            <AppInput
-              label={t('login_phoneLabel')}
-              value={phoneNumber}
-              onChangeText={text => {
-                setPhoneNumber(text);
-                setPhoneError(null);
-              }}
-              keyboardType="phone-pad"
-              autoCapitalize="none"
-              autoCorrect={false}
-              placeholder={t('login_phonePlaceholder')}
-              testID="phone-input"
-            />
-
-            <Button
-              label={t(phoneStepActive ? 'login_phoneResendCode' : 'login_phoneSendCode')}
-              onPress={handleSendPhoneCode}
-              variant="outline"
-              disabled={isLoading}
-              fullWidth
-              size="lg"
-              testID="phone-send-code-button"
-            />
-
-            {phoneStepActive && (
-              <>
-                <AppInput
-                  ref={phoneCodeRef}
-                  label={t('login_phoneCodeLabel')}
-                  value={verificationCode}
-                  onChangeText={text => {
-                    setVerificationCode(text);
-                    setPhoneError(null);
-                  }}
-                  keyboardType="number-pad"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  placeholder={t('login_phoneCodePlaceholder')}
-                  testID="phone-code-input"
-                />
-
-                <Button
-                  label={t('login_phoneVerifyCode')}
-                  onPress={handleVerifyPhoneCode}
-                  disabled={isLoading}
-                  fullWidth
-                  size="lg"
-                  testID="phone-verify-code-button"
-                />
-
-                <Button
-                  label={t('login_phoneReset')}
-                  onPress={handleResetPhoneFlow}
-                  variant="ghost"
-                  disabled={isLoading}
-                  fullWidth
-                  size="md"
-                  style={{ marginTop: spacing[2] }}
-                  testID="phone-reset-button"
-                />
-              </>
-            )}
-          </View>
         </View>
       </Screen>
 
@@ -297,7 +393,6 @@ const LoginScreen = memo(() => {
 LoginScreen.displayName = 'LoginScreen';
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 } as ViewStyle,
   scroll: {
     flexGrow: 1,
     paddingHorizontal: scale(24),
@@ -317,6 +412,18 @@ const styles = StyleSheet.create({
     padding: scale(12),
     marginBottom: scale(12),
   } as ViewStyle,
+  tabRow: {
+    flexDirection: 'row',
+    padding: scale(4),
+    gap: scale(8),
+  } as ViewStyle,
+  tabButton: {
+    flex: 1,
+    minHeight: scale(44),
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: scale(12),
+  } as ViewStyle,
   dividerRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -329,15 +436,10 @@ const styles = StyleSheet.create({
     marginHorizontal: scale(12),
   } as ViewStyle,
   phoneSection: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: verticalScale(16),
+    gap: verticalScale(12),
   } as ViewStyle,
-  phoneSectionTitle: {
-    marginBottom: verticalScale(4),
-  } as ViewStyle,
-  phoneSectionHint: {
-    marginBottom: verticalScale(12),
-  } as ViewStyle,
+  phoneSectionTitle: {} as ViewStyle,
+  phoneSectionHint: {} as ViewStyle,
 });
 
 export default LoginScreen;

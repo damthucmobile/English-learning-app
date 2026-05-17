@@ -56,6 +56,8 @@ export const vi = {
   login_password: 'Mật khẩu',
   login_emailPlaceholder: 'ban@example.com',
   login_signIn: 'Đăng nhập',
+  login_tabEmail: 'Email',
+  login_tabPhone: 'Số điện thoại',
   login_googleSignIn: 'Đăng nhập với Google',
   login_anonymousSignIn: 'Tiếp tục với khách',
   login_signingIn: 'Đang đăng nhập...',
@@ -76,10 +78,24 @@ export const vi = {
   login_hidePasswordAccessibility: 'Ẩn mật khẩu',
   login_errorEmailRequired: 'Email không được để trống',
   login_errorEmailInvalid: 'Vui lòng nhập địa chỉ email hợp lệ',
+  login_errorInvalidCredential: 'Email hoặc mật khẩu chưa đúng. Vui lòng kiểm tra lại.',
   login_errorPasswordRequired: 'Mật khẩu không được để trống',
   login_errorPasswordMinLength: 'Mật khẩu phải có ít nhất 6 ký tự',
+  login_errorTooManyRequests: 'Bạn thử quá nhiều lần rồi. Vui lòng đợi một chút rồi thử lại.',
+  login_errorNetwork: 'Không thể kết nối mạng lúc này. Vui lòng kiểm tra Internet và thử lại.',
+  login_errorGoogleAndroidConfig:
+    'Google Sign-In trên Android chưa được cấu hình đầy đủ. Hãy kiểm tra lại SHA-1/SHA-256 cho package com.basern trong Firebase rồi tải lại file google-services.json mới nhất.',
+  login_errorUnknown: 'Đăng nhập thất bại. Vui lòng thử lại.',
   login_errorPhoneRequired: 'Số điện thoại không được để trống',
+  login_errorPhoneInvalidFormat:
+    'Số điện thoại chưa đúng định dạng. Hãy nhập theo dạng +84 hoặc số di động bắt đầu bằng 0.',
   login_errorPhoneCodeRequired: 'Mã xác thực không được để trống',
+  login_errorPhoneSendCodeFirst: 'Hãy gửi mã xác thực trước khi nhập mã.',
+  login_errorPhoneCodeInvalid: 'Mã xác thực không hợp lệ hoặc đã hết hạn.',
+  login_errorPhoneBillingNotEnabled:
+    'Dự án Firebase hiện chưa bật billing cho đăng nhập bằng số điện thoại. Hãy nâng cấp gói Firebase/Google Cloud của project và bật Phone Auth trên thiết bị thật rồi thử lại.',
+  login_errorPhoneInternal:
+    'Không thể bắt đầu xác minh số điện thoại trên thiết bị này lúc này. Nếu bạn đang dùng iOS simulator, hãy thử lại bằng thiết bị thật hoặc kiểm tra cấu hình Firebase Phone Auth.',
 
   profile_guest: 'Khách',
   profile_eyebrow: 'Trung tâm cá nhân',

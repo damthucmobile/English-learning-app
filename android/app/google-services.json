@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "150723761098-dbci8h586h8ok0ikknef20r2kafe2b2t.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.basern",
+            "certificate_hash": "2eda7065c30a7ada45e0c5172be630491a37d3e3"
+          }
+        },
+        {
           "client_id": "150723761098-b80ca0hi5opij49kk3udcrnbp514mipm.apps.googleusercontent.com",
           "client_type": 3
         }

@@ -58,6 +58,8 @@ export const en = {
   login_password: 'Password',
   login_emailPlaceholder: 'you@example.com',
   login_signIn: 'Sign In',
+  login_tabEmail: 'Email',
+  login_tabPhone: 'Phone',
   login_googleSignIn: 'Continue with Google',
   login_anonymousSignIn: 'Continue as guest',
   login_signingIn: 'Signing in...',
@@ -79,10 +81,25 @@ export const en = {
   login_hidePasswordAccessibility: 'Hide password',
   login_errorEmailRequired: 'Email is required',
   login_errorEmailInvalid: 'Enter a valid email address',
+  login_errorInvalidCredential: 'The email or password is incorrect. Please try again.',
   login_errorPasswordRequired: 'Password is required',
   login_errorPasswordMinLength: 'Password must be at least 6 characters',
+  login_errorTooManyRequests: 'Too many attempts. Please wait a moment and try again.',
+  login_errorNetwork:
+    'Network connection is unavailable right now. Check your connection and try again.',
+  login_errorGoogleAndroidConfig:
+    'Android Google Sign-In is not fully configured yet. Verify the SHA-1/SHA-256 fingerprints for package com.basern in Firebase, then download the latest google-services.json again.',
+  login_errorUnknown: 'Sign in failed. Please try again.',
   login_errorPhoneRequired: 'Phone number is required',
+  login_errorPhoneInvalidFormat:
+    'The phone number format is invalid. Enter it as +84... or use a local mobile number starting with 0.',
   login_errorPhoneCodeRequired: 'Verification code is required',
+  login_errorPhoneSendCodeFirst: 'Request a verification code before entering it.',
+  login_errorPhoneCodeInvalid: 'The verification code is invalid or has expired.',
+  login_errorPhoneBillingNotEnabled:
+    'Firebase billing is not enabled for phone number sign-in on this project. Upgrade the Firebase/Google Cloud plan for the project and enable Phone Auth billing, then try again on a physical device.',
+  login_errorPhoneInternal:
+    'Phone verification cannot be started on this device right now. If you are using the iOS simulator, try a physical device or verify your Firebase Phone Auth setup.',
 
   profile_guest: 'Guest',
   profile_eyebrow: 'Personal hub',

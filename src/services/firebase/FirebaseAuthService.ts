@@ -9,10 +9,32 @@ import {
 } from '@react-native-google-signin/google-signin';
 import { APP_CONFIG } from '@constants/config';
 import { Logger } from '@utils/logger';
+import DeviceInfo from 'react-native-device-info';
+import googleServicesJson from '../../../android/app/google-services.json';
 
 type AuthServiceError = Error & {
   code?: string;
   nativeErrorMessage?: string;
+};
+
+type GoogleServicesClient = {
+  client_id?: string;
+  client_type?: number;
+  android_info?: {
+    package_name?: string;
+    certificate_hash?: string;
+  };
+};
+
+type GoogleServicesJson = {
+  client?: Array<{
+    oauth_client?: GoogleServicesClient[];
+    services?: {
+      appinvite_service?: {
+        other_platform_oauth_client?: GoogleServicesClient[];
+      };
+    };
+  }>;
 };
 
 const createAuthServiceError = (code: string, message: string): AuthServiceError => {
@@ -22,9 +44,58 @@ const createAuthServiceError = (code: string, message: string): AuthServiceError
   return error;
 };
 
+const getAndroidWebClientId = (): string => {
+  try {
+    const googleServices = googleServicesJson as GoogleServicesJson;
+
+    for (const client of googleServices.client ?? []) {
+      const oauthClients = [
+        ...(client.oauth_client ?? []),
+        ...(client.services?.appinvite_service?.other_platform_oauth_client ?? []),
+      ];
+
+      const webClient = oauthClients.find(item => item.client_type === 3)?.client_id?.trim();
+      if (webClient) {
+        return webClient;
+      }
+    }
+  } catch (error) {
+    Logger.warn(
+      'Unable to resolve Android Google Web Client ID from google-services.json',
+      error,
+      'FirebaseAuth',
+    );
+  }
+
+  return '';
+};
+
+const hasAndroidOauthClient = (): boolean => {
+  try {
+    const googleServices = googleServicesJson as GoogleServicesJson;
+
+    return (googleServices.client ?? []).some(client =>
+      (client.oauth_client ?? []).some(
+        oauthClient =>
+          oauthClient.client_type === 1 &&
+          oauthClient.android_info?.package_name?.trim() === 'com.basern' &&
+          Boolean(oauthClient.android_info?.certificate_hash?.trim()),
+      ),
+    );
+  } catch (error) {
+    Logger.warn(
+      'Unable to inspect Android OAuth client configuration from google-services.json',
+      error,
+      'FirebaseAuth',
+    );
+    return false;
+  }
+};
+
 class FirebaseAuthService {
   private isGoogleConfigured = false;
   private phoneConfirmation: FirebaseAuthTypes.ConfirmationResult | null = null;
+  private phoneAuthPrepared = false;
 
   private ensureGoogleConfigured(): void {
     if (this.isGoogleConfigured) {
@@ -32,12 +103,20 @@ class FirebaseAuthService {
     }
 
     const iosClientId = APP_CONFIG.GOOGLE_IOS_CLIENT_ID.trim();
-    const webClientId = APP_CONFIG.GOOGLE_WEB_CLIENT_ID.trim();
+    const webClientId = APP_CONFIG.GOOGLE_WEB_CLIENT_ID.trim() || getAndroidWebClientId();
 
     if (Platform.OS === 'android' && !webClientId) {
       throw createAuthServiceError(
         'google-signin/missing-web-client-id',
         'Google Sign-In requires GOOGLE_WEB_CLIENT_ID on Android. Add a Web client ID in Firebase and set it in your env file.',
+      );
+    }
+
+    if (Platform.OS === 'android' && !hasAndroidOauthClient()) {
+      Logger.warn(
+        'Android OAuth client was not detected in google-services.json during Google Sign-In precheck.',
+        null,
+        'FirebaseAuth',
       );
     }
 
@@ -68,9 +147,31 @@ class FirebaseAuthService {
           'Google Sign-In is already in progress.',
         );
       }
+
+      if (
+        String(error.code).toLowerCase().includes('developer') ||
+        String(error.code).toLowerCase().includes('sign_in_failed')
+      ) {
+        return createAuthServiceError(
+          'google-signin/android-oauth-misconfigured',
+          'Android Google Sign-In failed because the OAuth configuration for this app is incomplete. Verify the SHA-1/SHA-256 fingerprints and refresh google-services.json.',
+        );
+      }
     }
 
     if (error instanceof Error) {
+      const normalizedMessage = error.message.toLowerCase();
+
+      if (
+        normalizedMessage.includes('non-recoverable sign in failure') ||
+        normalizedMessage.includes('developer error')
+      ) {
+        return createAuthServiceError(
+          'google-signin/android-oauth-misconfigured',
+          'Android Google Sign-In failed because the OAuth configuration for this app is incomplete. Verify the SHA-1/SHA-256 fingerprints and refresh google-services.json.',
+        );
+      }
+
       return error as AuthServiceError;
     }
 
@@ -88,7 +189,26 @@ class FirebaseAuthService {
     return auth().signInAnonymously();
   }
 
+  private async preparePhoneAuth(): Promise<void> {
+    if (Platform.OS !== 'ios' || this.phoneAuthPrepared) {
+      return;
+    }
+
+    const isEmulator = await DeviceInfo.isEmulator();
+    const shouldUseTestingRecaptcha = APP_CONFIG.ENVIRONMENT !== 'production' || isEmulator;
+
+    auth().settings.forceRecaptchaFlowForTesting = shouldUseTestingRecaptcha;
+    this.phoneAuthPrepared = true;
+
+    Logger.info(
+      `Phone auth prepared for iOS (${shouldUseTestingRecaptcha ? 'reCAPTCHA testing flow' : 'default app verification'})`,
+      { isEmulator },
+      'FirebaseAuth',
+    );
+  }
+
   async sendPhoneVerificationCode(phoneNumber: string): Promise<void> {
+    await this.preparePhoneAuth();
     this.phoneConfirmation = await auth().signInWithPhoneNumber(phoneNumber.trim());
   }
 
@@ -152,6 +272,7 @@ class FirebaseAuthService {
 
   async signOut(): Promise<void> {
     this.phoneConfirmation = null;
+    this.phoneAuthPrepared = false;
     await auth().signOut();
 
     try {
