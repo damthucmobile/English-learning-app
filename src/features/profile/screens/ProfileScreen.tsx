@@ -1,17 +1,11 @@
 import React, { memo } from 'react';
-import {
-  View,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, type TextStyle, type ViewStyle } from 'react-native';
 import { useTheme } from '@hooks/useTheme';
 import { useAppDispatch } from '@hooks/useAppDispatch';
 import { useAppSelector } from '@hooks/useAppSelector';
 import { AppText } from '@components/Text';
 import { Button } from '@components/Button';
+import { Screen } from '@src/components';
 import { logoutAsync } from '@store/slices/authSlice';
 import { useI18n } from '@src/i18n';
 import { useThemeStore } from '@zustand/themeStore';
@@ -117,9 +111,14 @@ const ProfileScreen = memo(() => {
   const languageLabel = getLanguageLabel(language);
 
   return (
-    <ScrollView
+    <Screen
+      scrollable
       style={[styles.flex, { backgroundColor: colors.background }]}
       contentContainerStyle={styles.content}
+      contentInsets={{
+        top: { mode: 'comfortable', min: verticalScale(36), padding: verticalScale(12) },
+        bottom: { mode: 'tab-bar', min: verticalScale(20), padding: verticalScale(20) },
+      }}
       showsVerticalScrollIndicator={false}
     >
       <View
@@ -257,7 +256,7 @@ const ProfileScreen = memo(() => {
           testID="logout-button"
         />
       </View>
-    </ScrollView>
+    </Screen>
   );
 });
 
@@ -267,8 +266,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 } as ViewStyle,
   content: {
     paddingHorizontal: scale(24),
-    paddingTop: verticalScale(36),
-    paddingBottom: verticalScale(40),
   } as ViewStyle,
   heroCard: {
     overflow: 'hidden',

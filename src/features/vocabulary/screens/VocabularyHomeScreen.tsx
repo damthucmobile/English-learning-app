@@ -1,7 +1,6 @@
 import React, { memo } from 'react';
 import {
   RefreshControl,
-  ScrollView,
   StyleSheet,
   TouchableOpacity,
   View,
@@ -13,7 +12,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { AppInput } from '@components/Input';
 import { Button } from '@components/Button';
 import { AppText } from '@components/Text';
-import { BottomSheet } from '@src/components';
+import { BottomSheet, Screen } from '@src/components';
 import { APP_ROUTES } from '@constants/routes';
 import { useTheme } from '@hooks/useTheme';
 import { useI18n, type TranslationKey } from '@src/i18n';
@@ -300,9 +299,14 @@ const VocabularyHomeScreen = memo(() => {
 
   return (
     <>
-      <ScrollView
+      <Screen
+        scrollable
         style={[styles.screen, { backgroundColor: colors.background }]}
         contentContainerStyle={styles.contentContainer}
+        contentInsets={{
+          top: { mode: 'comfortable', min: verticalScale(24), padding: verticalScale(8) },
+          bottom: { mode: 'tab-bar', min: spacing[5], padding: spacing[5] },
+        }}
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
@@ -542,7 +546,7 @@ const VocabularyHomeScreen = memo(() => {
             </View>
           )}
         </View>
-      </ScrollView>
+      </Screen>
 
       <BottomSheet
         visible={isTopicPickerVisible}

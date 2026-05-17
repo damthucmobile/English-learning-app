@@ -36,6 +36,7 @@ export type AppStackParamList = {
 // ---------------------------------------------------------------------------
 export type TabParamList = {
   [TAB_ROUTES.HOME_TAB]: undefined;
+  [TAB_ROUTES.VOCABULARY_TAB]: undefined;
   [TAB_ROUTES.PROFILE_TAB]: undefined;
 };
 

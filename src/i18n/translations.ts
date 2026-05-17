@@ -31,8 +31,39 @@ export const translations = {
 
     tab_home: 'Trang chu',
     tab_homeAccessibility: 'Tab trang chu',
+    tab_vocabulary: 'Tu vung',
+    tab_vocabularyAccessibility: 'Tab tu vung',
     tab_profile: 'Ca nhan',
     tab_profileAccessibility: 'Tab ca nhan',
+
+    home_eyebrow: 'Tong quan hoc tap',
+    home_title: 'Theo doi khoa hoc, tu da luu va lich on tap trong mot noi',
+    home_subtitle:
+      'Xem nhanh chu de dang hoc, hang doi on tap can xu ly va cac tu vung moi luu de tiep tuc hoc khong bi dut nhip.',
+    home_openVocabulary: 'Mo tab tu vung',
+    home_masteryEyebrow: 'Tien do tong quan',
+    home_masteryTitle: 'Vong tien do ghi nho',
+    home_masteryHint: 'Ban da dua {mastered}/{total} tu vung vao nhom ghi nho on dinh.',
+    home_masteryLabel: 'Da nho',
+    home_coursesCount: 'Chu de',
+    home_coursesTitle: 'Chu de dang hoc',
+    home_coursesHint:
+      'Moi chu de gom nhung tu dang hoc, so muc can on va tien do su dung trong kho tu vung.',
+    home_coursesEmpty:
+      'Ban chua co chu de nao. Luu tu vung o tab Tu vung de bat dau xay thu vien hoc tap.',
+    home_streakTitle: 'Nhip hoc manh nhat',
+    home_streakUnit: 'lan',
+    home_streakEmptyValue: 'Moi bat dau',
+    home_streakHint: 'Chuoi on tap cao nhat tu cac muc hien dang can xu ly.',
+    home_focusTitle: 'Tam diem hom nay',
+    home_focusHint: 'So tu dang can tap trung hoc tiep de day nhanh tien do.',
+    home_dueTitle: 'On tap sap den han',
+    home_dueHint: 'Cham vao mot muc de mo chi tiet va hoc lai ngay.',
+    home_recentTitle: 'Tu vung moi luu',
+    home_recentHint: 'Day la nhung tu ban vua them gan day vao kho hoc tap.',
+    home_viewAll: 'Xem tat ca',
+    home_reviewNow: 'hom nay',
+    home_errorLoad: 'Khong the tai du lieu tong quan luc nay.',
 
     splash_tagline: 'Ung dung React Native san sang cho production',
 
@@ -126,7 +157,7 @@ export const translations = {
     vocabulary_emptyVault: 'Kho tu vung cua ban dang trong.',
     vocabulary_emptyVaultHint: 'Bat dau bang mot lan tra cuu o tren de luu nhung tu dau tien.',
     vocabulary_updatedAt: 'Cap nhat {date}',
-    vocabulary_streakMastery: 'Chuoi {streak} · Muc do nho {mastery}%',
+    vocabulary_streakMastery: 'Chuoi {streak} - Muc do nho {mastery}%',
     vocabulary_answerAgain: 'Hoc lai',
     vocabulary_answerKnown: 'Da biet',
     vocabulary_savedSuccess: 'Da luu "{word}" va tao lich on tap.',
@@ -175,7 +206,7 @@ export const translations = {
       'Thu them boi canh cu the thay vi lap lai cac tu giong nhau.',
     vocabulary_detail_sentenceFeedbackStrong:
       'Cau rat tot. Tu muc tieu duoc dung tu nhien va de hieu.',
-    vocabulary_detail_reviewMeta: '{stage} · On lai: {date}',
+    vocabulary_detail_reviewMeta: '{stage} - On lai: {date}',
     vocabulary_detail_reviewNow: 'hom nay',
     vocabulary_detail_micPermissionTitle: 'Cho phep micro',
     vocabulary_detail_micPermissionMessage:
@@ -206,8 +237,40 @@ export const translations = {
 
     tab_home: 'Home',
     tab_homeAccessibility: 'Home tab',
+    tab_vocabulary: 'Vocabulary',
+    tab_vocabularyAccessibility: 'Vocabulary tab',
     tab_profile: 'Profile',
     tab_profileAccessibility: 'Profile tab',
+
+    home_eyebrow: 'Learning overview',
+    home_title: 'Track courses, saved words, and review momentum in one place',
+    home_subtitle:
+      'Get a quick view of active topics, upcoming review items, and recently saved vocabulary so the next study step is obvious.',
+    home_openVocabulary: 'Open vocabulary tab',
+    home_masteryEyebrow: 'Overall progress',
+    home_masteryTitle: 'Mastery progress ring',
+    home_masteryHint:
+      'You have moved {mastered}/{total} saved words into the stable mastered group.',
+    home_masteryLabel: 'Mastered',
+    home_coursesCount: 'Topics',
+    home_coursesTitle: 'Learning topics',
+    home_coursesHint:
+      'Each topic groups the words you are studying, the items due next, and your current library structure.',
+    home_coursesEmpty:
+      'No topics yet. Save words in the Vocabulary tab to start building your study library.',
+    home_streakTitle: 'Best learning streak',
+    home_streakUnit: 'hits',
+    home_streakEmptyValue: 'Just started',
+    home_streakHint: 'The highest review streak among the items currently in focus.',
+    home_focusTitle: "Today's focus",
+    home_focusHint: 'How many words still need attention to move learning forward.',
+    home_dueTitle: 'Upcoming reviews',
+    home_dueHint: 'Open any item to jump straight into its detail view and practice again.',
+    home_recentTitle: 'Recently saved words',
+    home_recentHint: 'These are the latest words added to your personal study vault.',
+    home_viewAll: 'View all',
+    home_reviewNow: 'today',
+    home_errorLoad: 'Unable to load the overview right now.',
 
     splash_tagline: 'Production-ready React Native',
 
@@ -302,7 +365,7 @@ export const translations = {
     vocabulary_emptyVault: 'Your vocabulary vault is empty.',
     vocabulary_emptyVaultHint: 'Start with a lookup above to seed your first words.',
     vocabulary_updatedAt: 'Updated {date}',
-    vocabulary_streakMastery: 'Streak {streak} · Mastery {mastery}%',
+    vocabulary_streakMastery: 'Streak {streak} - Mastery {mastery}%',
     vocabulary_answerAgain: 'Again',
     vocabulary_answerKnown: 'I knew it',
     vocabulary_savedSuccess: 'Saved "{word}" and created its review schedule.',
@@ -353,7 +416,7 @@ export const translations = {
       'Try adding more specific context instead of repeating the same words.',
     vocabulary_detail_sentenceFeedbackStrong:
       'Strong sentence. It uses the target word naturally and reads clearly.',
-    vocabulary_detail_reviewMeta: '{stage} · Review again: {date}',
+    vocabulary_detail_reviewMeta: '{stage} - Review again: {date}',
     vocabulary_detail_reviewNow: 'today',
     vocabulary_detail_micPermissionTitle: 'Allow microphone',
     vocabulary_detail_micPermissionMessage:

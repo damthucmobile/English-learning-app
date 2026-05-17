@@ -27,5 +27,6 @@ export const APP_ROUTES = {
 
 export const TAB_ROUTES = {
   HOME_TAB: 'HomeTab',
+  VOCABULARY_TAB: 'VocabularyTab',
   PROFILE_TAB: 'ProfileTab',
 } as const;

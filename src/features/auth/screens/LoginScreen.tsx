@@ -1,12 +1,5 @@
 import React, { useRef, memo } from 'react';
-import {
-  View,
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-  type ViewStyle,
-  type TextInput,
-} from 'react-native';
+import { View, StyleSheet, type ViewStyle, type TextInput } from 'react-native';
 import { useTheme } from '@hooks/useTheme';
 import { useAppDispatch } from '@hooks/useAppDispatch';
 import { useAppSelector } from '@hooks/useAppSelector';
@@ -55,14 +48,17 @@ const LoginScreen = memo(() => {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.flex, { backgroundColor: colors.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <>
       <Screen
         scrollable
+        edges={['top', 'left', 'right', 'bottom']}
         style={{ backgroundColor: colors.background }}
         contentContainerStyle={styles.scroll}
+        contentInsets={{
+          top: { mode: 'comfortable', min: verticalScale(40), padding: verticalScale(16) },
+          bottom: { mode: 'safe', min: verticalScale(32), padding: verticalScale(16) },
+        }}
+        keyboardAvoiding
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
@@ -148,7 +144,7 @@ const LoginScreen = memo(() => {
       </Screen>
 
       <Loader visible={isLoading} message={t('login_signingIn')} />
-    </KeyboardAvoidingView>
+    </>
   );
 });
 
@@ -159,8 +155,6 @@ const styles = StyleSheet.create({
   scroll: {
     flexGrow: 1,
     paddingHorizontal: scale(24),
-    paddingTop: verticalScale(80),
-    paddingBottom: verticalScale(40),
   } as ViewStyle,
   header: {
     marginBottom: verticalScale(32),
