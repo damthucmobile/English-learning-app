@@ -24,6 +24,7 @@ const createAuthServiceError = (code: string, message: string): AuthServiceError
 
 class FirebaseAuthService {
   private isGoogleConfigured = false;
+  private phoneConfirmation: FirebaseAuthTypes.ConfirmationResult | null = null;
 
   private ensureGoogleConfigured(): void {
     if (this.isGoogleConfigured) {
@@ -83,6 +84,34 @@ class FirebaseAuthService {
     return auth().signInWithEmailAndPassword(email.trim(), password);
   }
 
+  async signInAnonymously(): Promise<FirebaseAuthTypes.UserCredential> {
+    return auth().signInAnonymously();
+  }
+
+  async sendPhoneVerificationCode(phoneNumber: string): Promise<void> {
+    this.phoneConfirmation = await auth().signInWithPhoneNumber(phoneNumber.trim());
+  }
+
+  async confirmPhoneVerificationCode(code: string): Promise<FirebaseAuthTypes.UserCredential> {
+    if (!this.phoneConfirmation) {
+      throw createAuthServiceError(
+        'auth/missing-phone-confirmation',
+        'Request a verification code before confirming the phone number.',
+      );
+    }
+
+    const credential = await this.phoneConfirmation.confirm(code.trim());
+    if (!credential) {
+      throw createAuthServiceError(
+        'auth/invalid-verification-code',
+        'Phone verification could not be completed with this code.',
+      );
+    }
+
+    this.phoneConfirmation = null;
+    return credential;
+  }
+
   async signInWithGoogle(): Promise<FirebaseAuthTypes.UserCredential> {
     this.ensureGoogleConfigured();
 
@@ -122,6 +151,7 @@ class FirebaseAuthService {
   }
 
   async signOut(): Promise<void> {
+    this.phoneConfirmation = null;
     await auth().signOut();
 
     try {

@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
+import type { FirebaseAuthTypes } from '@react-native-firebase/auth';
 import { firebaseAuthService, firebaseUserService, type AuthUserProfile } from '@services/firebase';
 import { localDatabaseService } from '@services/localdb';
 import { SecureStorage } from '@services/storage';
@@ -22,9 +23,7 @@ interface LoginCredentials {
   password: string;
 }
 
-const hydrateAuthenticatedProfile = async (credential: {
-  user: import('@react-native-firebase/auth').FirebaseAuthTypes.User;
-}) => {
+const hydrateAuthenticatedProfile = async (credential: { user: FirebaseAuthTypes.User }) => {
   const profile = await firebaseUserService.ensureUserProfile(credential.user);
   await localDatabaseService.upsertUserProfile(profile, profile.syncStatus ?? 'synced');
   Logger.info('Firebase login successful', { userId: profile.id }, 'AuthSlice');
@@ -106,6 +105,89 @@ export const loginWithGoogleAsync = createAsyncThunk<User, void>(
       const firebaseError = error as FirebaseLikeError | undefined;
       Logger.error(
         'Google login failed',
+        {
+          code: firebaseError?.code ?? firebaseError?.userInfo?.code ?? null,
+          message: firebaseError?.message ?? firebaseError?.userInfo?.message ?? null,
+          nativeErrorCode:
+            firebaseError?.nativeErrorCode ?? firebaseError?.userInfo?.nativeErrorCode ?? null,
+          nativeErrorMessage:
+            firebaseError?.nativeErrorMessage ??
+            firebaseError?.userInfo?.nativeErrorMessage ??
+            null,
+          userInfo: firebaseError?.userInfo ?? null,
+        },
+        'AuthSlice',
+      );
+      return rejectWithValue(getAuthErrorMessage(error));
+    }
+  },
+);
+
+export const loginAnonymouslyAsync = createAsyncThunk<User, void>(
+  'auth/loginAnonymously',
+  async (_, { rejectWithValue }) => {
+    try {
+      const credential = await firebaseAuthService.signInAnonymously();
+      return await hydrateAuthenticatedProfile(credential);
+    } catch (error: unknown) {
+      const firebaseError = error as FirebaseLikeError | undefined;
+      Logger.error(
+        'Anonymous login failed',
+        {
+          code: firebaseError?.code ?? firebaseError?.userInfo?.code ?? null,
+          message: firebaseError?.message ?? firebaseError?.userInfo?.message ?? null,
+          nativeErrorCode:
+            firebaseError?.nativeErrorCode ?? firebaseError?.userInfo?.nativeErrorCode ?? null,
+          nativeErrorMessage:
+            firebaseError?.nativeErrorMessage ??
+            firebaseError?.userInfo?.nativeErrorMessage ??
+            null,
+          userInfo: firebaseError?.userInfo ?? null,
+        },
+        'AuthSlice',
+      );
+      return rejectWithValue(getAuthErrorMessage(error));
+    }
+  },
+);
+
+export const sendPhoneVerificationCodeAsync = createAsyncThunk<void, string>(
+  'auth/sendPhoneVerificationCode',
+  async (phoneNumber, { rejectWithValue }) => {
+    try {
+      await firebaseAuthService.sendPhoneVerificationCode(phoneNumber);
+    } catch (error: unknown) {
+      const firebaseError = error as FirebaseLikeError | undefined;
+      Logger.error(
+        'Send phone verification code failed',
+        {
+          code: firebaseError?.code ?? firebaseError?.userInfo?.code ?? null,
+          message: firebaseError?.message ?? firebaseError?.userInfo?.message ?? null,
+          nativeErrorCode:
+            firebaseError?.nativeErrorCode ?? firebaseError?.userInfo?.nativeErrorCode ?? null,
+          nativeErrorMessage:
+            firebaseError?.nativeErrorMessage ??
+            firebaseError?.userInfo?.nativeErrorMessage ??
+            null,
+          userInfo: firebaseError?.userInfo ?? null,
+        },
+        'AuthSlice',
+      );
+      return rejectWithValue(getAuthErrorMessage(error));
+    }
+  },
+);
+
+export const verifyPhoneCodeAsync = createAsyncThunk<User, string>(
+  'auth/verifyPhoneCode',
+  async (code, { rejectWithValue }) => {
+    try {
+      const credential = await firebaseAuthService.confirmPhoneVerificationCode(code);
+      return await hydrateAuthenticatedProfile(credential);
+    } catch (error: unknown) {
+      const firebaseError = error as FirebaseLikeError | undefined;
+      Logger.error(
+        'Phone code verification failed',
         {
           code: firebaseError?.code ?? firebaseError?.userInfo?.code ?? null,
           message: firebaseError?.message ?? firebaseError?.userInfo?.message ?? null,
@@ -221,6 +303,49 @@ const authSlice = createSlice({
         state.isAuthenticated = true;
       })
       .addCase(loginWithGoogleAsync.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload as string;
+      });
+
+    builder
+      .addCase(loginAnonymouslyAsync.pending, state => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(loginAnonymouslyAsync.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.user = action.payload;
+        state.isAuthenticated = true;
+      })
+      .addCase(loginAnonymouslyAsync.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload as string;
+      });
+
+    builder
+      .addCase(sendPhoneVerificationCodeAsync.pending, state => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(sendPhoneVerificationCodeAsync.fulfilled, state => {
+        state.isLoading = false;
+      })
+      .addCase(sendPhoneVerificationCodeAsync.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload as string;
+      });
+
+    builder
+      .addCase(verifyPhoneCodeAsync.pending, state => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(verifyPhoneCodeAsync.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.user = action.payload;
+        state.isAuthenticated = true;
+      })
+      .addCase(verifyPhoneCodeAsync.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload as string;
       });

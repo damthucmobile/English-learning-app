@@ -1,9 +1,16 @@
-import React, { useRef, memo } from 'react';
+import React, { useRef, memo, useState } from 'react';
 import { View, StyleSheet, type ViewStyle, type TextInput } from 'react-native';
 import { useTheme } from '@hooks/useTheme';
 import { useAppDispatch } from '@hooks/useAppDispatch';
 import { useAppSelector } from '@hooks/useAppSelector';
-import { clearError, loginAsync, loginWithGoogleAsync } from '@store/slices/authSlice';
+import {
+  clearError,
+  loginAnonymouslyAsync,
+  loginAsync,
+  loginWithGoogleAsync,
+  sendPhoneVerificationCodeAsync,
+  verifyPhoneCodeAsync,
+} from '@store/slices/authSlice';
 import { Button } from '@components/Button';
 import { AppText } from '@components/Text';
 import { AppInput } from '@components/Input';
@@ -25,6 +32,11 @@ const LoginScreen = memo(() => {
   const dispatch = useAppDispatch();
   const { isLoading, error } = useAppSelector(state => state.auth);
   const passwordRef = useRef<TextInput>(null);
+  const phoneCodeRef = useRef<TextInput>(null);
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [verificationCode, setVerificationCode] = useState('');
+  const [phoneStepActive, setPhoneStepActive] = useState(false);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
 
   const { values, errors, handleChange, handleSubmit } = useForm({
     onSubmit: async ({ email, password }) => {
@@ -45,6 +57,57 @@ const LoginScreen = memo(() => {
     } catch {
       // Error state is handled in the auth slice.
     }
+  };
+
+  const handleAnonymousSignIn = async () => {
+    dispatch(clearError());
+    setPhoneError(null);
+    try {
+      await dispatch(loginAnonymouslyAsync()).unwrap();
+    } catch {
+      // Error state is handled in the auth slice.
+    }
+  };
+
+  const handleSendPhoneCode = async () => {
+    if (!phoneNumber.trim()) {
+      setPhoneError(t('login_errorPhoneRequired'));
+      return;
+    }
+
+    dispatch(clearError());
+    setPhoneError(null);
+
+    try {
+      await dispatch(sendPhoneVerificationCodeAsync(phoneNumber)).unwrap();
+      setPhoneStepActive(true);
+      phoneCodeRef.current?.focus();
+    } catch {
+      // Error state is handled in the auth slice.
+    }
+  };
+
+  const handleVerifyPhoneCode = async () => {
+    if (!verificationCode.trim()) {
+      setPhoneError(t('login_errorPhoneCodeRequired'));
+      return;
+    }
+
+    dispatch(clearError());
+    setPhoneError(null);
+
+    try {
+      await dispatch(verifyPhoneCodeAsync(verificationCode)).unwrap();
+    } catch {
+      // Error state is handled in the auth slice.
+    }
+  };
+
+  const handleResetPhoneFlow = () => {
+    setPhoneStepActive(false);
+    setVerificationCode('');
+    setPhoneError(null);
+    dispatch(clearError());
   };
 
   return (
@@ -73,7 +136,7 @@ const LoginScreen = memo(() => {
         <View
           style={[styles.form, { backgroundColor: colors.surface, borderRadius: borderRadius.xl }]}
         >
-          {error && (
+          {(error || phoneError) && (
             <View
               style={[
                 styles.errorBanner,
@@ -81,7 +144,7 @@ const LoginScreen = memo(() => {
               ]}
             >
               <AppText variant="bodySm" color={colors.error}>
-                {error}
+                {error ?? phoneError}
               </AppText>
             </View>
           )}
@@ -140,6 +203,89 @@ const LoginScreen = memo(() => {
             size="lg"
             testID="google-login-button"
           />
+
+          <Button
+            label={t('login_anonymousSignIn')}
+            onPress={handleAnonymousSignIn}
+            variant="ghost"
+            disabled={isLoading}
+            fullWidth
+            size="lg"
+            style={{ marginTop: spacing[2] }}
+            testID="anonymous-login-button"
+          />
+
+          <View style={[styles.phoneSection, { marginTop: spacing[4] }]}>
+            <AppText variant="label" color={colors.textPrimary} style={styles.phoneSectionTitle}>
+              {t('login_phoneSectionTitle')}
+            </AppText>
+            <AppText variant="bodySm" color={colors.textSecondary} style={styles.phoneSectionHint}>
+              {t('login_phoneSectionHint')}
+            </AppText>
+
+            <AppInput
+              label={t('login_phoneLabel')}
+              value={phoneNumber}
+              onChangeText={text => {
+                setPhoneNumber(text);
+                setPhoneError(null);
+              }}
+              keyboardType="phone-pad"
+              autoCapitalize="none"
+              autoCorrect={false}
+              placeholder={t('login_phonePlaceholder')}
+              testID="phone-input"
+            />
+
+            <Button
+              label={t(phoneStepActive ? 'login_phoneResendCode' : 'login_phoneSendCode')}
+              onPress={handleSendPhoneCode}
+              variant="outline"
+              disabled={isLoading}
+              fullWidth
+              size="lg"
+              testID="phone-send-code-button"
+            />
+
+            {phoneStepActive && (
+              <>
+                <AppInput
+                  ref={phoneCodeRef}
+                  label={t('login_phoneCodeLabel')}
+                  value={verificationCode}
+                  onChangeText={text => {
+                    setVerificationCode(text);
+                    setPhoneError(null);
+                  }}
+                  keyboardType="number-pad"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  placeholder={t('login_phoneCodePlaceholder')}
+                  testID="phone-code-input"
+                />
+
+                <Button
+                  label={t('login_phoneVerifyCode')}
+                  onPress={handleVerifyPhoneCode}
+                  disabled={isLoading}
+                  fullWidth
+                  size="lg"
+                  testID="phone-verify-code-button"
+                />
+
+                <Button
+                  label={t('login_phoneReset')}
+                  onPress={handleResetPhoneFlow}
+                  variant="ghost"
+                  disabled={isLoading}
+                  fullWidth
+                  size="md"
+                  style={{ marginTop: spacing[2] }}
+                  testID="phone-reset-button"
+                />
+              </>
+            )}
+          </View>
         </View>
       </Screen>
 
@@ -181,6 +327,16 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   dividerLabel: {
     marginHorizontal: scale(12),
+  } as ViewStyle,
+  phoneSection: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: verticalScale(16),
+  } as ViewStyle,
+  phoneSectionTitle: {
+    marginBottom: verticalScale(4),
+  } as ViewStyle,
+  phoneSectionHint: {
+    marginBottom: verticalScale(12),
   } as ViewStyle,
 });
 
