@@ -1,3 +1,5 @@
+import type { TranslationKey } from '@src/i18n';
+
 export const REVIEW_STAGE_ORDER = [
   'first_learn',
   'review_1',
@@ -66,6 +68,30 @@ export interface VocabularyPreview {
 export interface ReviewQueueItem {
   vocabulary: VocabularyItem;
   review: ReviewSchedule;
+}
+
+export interface VocabularyDetailData {
+  vocabulary: VocabularyItem;
+  review: ReviewSchedule | null;
+  topics: TopicItem[];
+}
+
+export interface LocalizedFeedbackMessage {
+  key: TranslationKey;
+  params?: Record<string, string | number>;
+}
+
+export interface PronunciationAssessment {
+  score: number;
+  transcript: string;
+  feedback: LocalizedFeedbackMessage;
+}
+
+export interface SentenceAssessment {
+  score: number;
+  feedback: LocalizedFeedbackMessage[];
+  normalizedSentence: string;
+  usesTargetWord: boolean;
 }
 
 export interface VocabularyStats {

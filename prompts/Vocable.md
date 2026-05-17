@@ -150,6 +150,18 @@ Smart save requirements:
 - preserve existing reminder and review linkage when enriching an already saved word
 - after updating or merging an existing word, mark it pending for sync instead of generating a brand-new review identity
 
+Saved vocabulary interaction requirements:
+
+- in the `Recently saved` list, each item should open the vocabulary detail screen when the user taps the card itself
+- do not render a separate `Relearn` button inside each recently saved item
+- keep the card accessible with a clear accessibility label for opening detail
+
+Review queue interaction requirements:
+
+- in the `Review queue`, the `Relearn` action should open the vocabulary detail screen for that word
+- do not use the `Relearn` button in the review queue to immediately submit an incorrect review result
+- keep the positive review action (`I knew it`) responsible for advancing the review schedule directly from the queue
+
 ---
 
 # 2. Topic Management

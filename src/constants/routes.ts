@@ -20,6 +20,7 @@ export const APP_ROUTES = {
   TABS: 'Tabs',
   HOME: 'Home',
   PROFILE: 'Profile',
+  VOCABULARY_DETAIL: 'VocabularyDetail',
   SETTINGS: 'Settings',
   NOTIFICATIONS: 'Notifications',
 } as const;

@@ -26,6 +26,7 @@ export type AuthStackParamList = {
 // ---------------------------------------------------------------------------
 export type AppStackParamList = {
   [APP_ROUTES.TABS]: NavigatorScreenParams<TabParamList>;
+  [APP_ROUTES.VOCABULARY_DETAIL]: { vocabularyId: string };
   [APP_ROUTES.SETTINGS]: undefined;
   [APP_ROUTES.NOTIFICATIONS]: undefined;
 };

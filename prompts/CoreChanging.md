@@ -32,6 +32,8 @@
 - `VocabularyRepository` is now local-first and persists to SQLite instead of AsyncStorage.
 - `VocabularyRepository` also performs smart upsert for saved words by normalized word identity to reduce duplicate vocabulary rows.
 - Saved vocabulary displayed in the dashboard may be re-localized at read time so `meanings` follow the current app language even for items stored earlier in another language.
+- The `Recently saved` dashboard list should use direct card tap navigation to the vocabulary detail screen instead of a nested `Relearn` button inside each card.
+- In the `Review queue`, the `Relearn` action should route into vocabulary detail/practice instead of writing an immediate incorrect review result from the dashboard card.
 - Writes mark entities with `syncStatus = pending`.
 - `offlineSyncService` is responsible for:
   - detecting connectivity with NetInfo

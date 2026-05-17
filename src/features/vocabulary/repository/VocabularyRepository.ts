@@ -6,10 +6,14 @@ import { Logger } from '@utils/logger';
 import { DEFAULT_TOPICS, TOPIC_KEYWORDS } from '../constants';
 import { createInitialReviewSchedule, getNextReviewSchedule, isDueToday } from '../utils/srs';
 import { dictionaryService } from '../services/dictionaryService';
+import { practiceEvaluationService } from '../services/practiceEvaluationService';
 import type {
+  PronunciationAssessment,
   ReviewQueueItem,
   ReviewSchedule,
+  SentenceAssessment,
   TopicItem,
+  VocabularyDetailData,
   VocabularyDashboardData,
   VocabularyItem,
   VocabularyPreview,
@@ -260,6 +264,40 @@ class VocabularyRepository {
     );
     await offlineSyncService.syncScheduledReminders(userId);
     await offlineSyncService.syncIfOnline(userId);
+  }
+
+  async getVocabularyDetail(
+    vocabularyId: string,
+    language: AppLanguage,
+  ): Promise<VocabularyDetailData> {
+    const [topics, vocabulary, reviews] = await Promise.all([
+      this.listTopics(),
+      this.listVocabulary(),
+      this.listReviews(),
+    ]);
+
+    const vocabularyItem = vocabulary.find(item => item.id === vocabularyId);
+    if (!vocabularyItem) {
+      throw new Error('Vocabulary item not found.');
+    }
+
+    const [localizedVocabulary] = await this.localizeVocabularyItems([vocabularyItem], language);
+    const review = reviews.find(item => item.vocabularyId === vocabularyId) ?? null;
+    const relatedTopics = topics.filter(topic => localizedVocabulary.topicIds.includes(topic.id));
+
+    return {
+      vocabulary: localizedVocabulary,
+      review,
+      topics: relatedTopics,
+    };
+  }
+
+  evaluatePronunciation(word: string, transcripts: string[]): PronunciationAssessment {
+    return practiceEvaluationService.evaluatePronunciation(word, transcripts);
+  }
+
+  evaluateSentence(word: string, sentence: string): SentenceAssessment {
+    return practiceEvaluationService.evaluateSentence(word, sentence);
   }
 
   async getDashboardData(language: AppLanguage): Promise<VocabularyDashboardData> {

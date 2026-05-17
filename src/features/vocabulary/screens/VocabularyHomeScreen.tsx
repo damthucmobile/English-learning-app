@@ -9,11 +9,14 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import { AppInput } from '@components/Input';
 import { Button } from '@components/Button';
 import { AppText } from '@components/Text';
+import { APP_ROUTES } from '@constants/routes';
 import { useTheme } from '@hooks/useTheme';
 import { useI18n, type TranslationKey } from '@src/i18n';
+import type { AppStackParamList } from '@src/navigation/types';
 import { scale, verticalScale } from '@utils/scale';
 import { useVocabularyDashboard } from '../hooks/useVocabularyDashboard';
 import type { ReviewQueueItem, TopicItem, VocabularyItem } from '../types';
@@ -33,11 +36,13 @@ interface StatCardProps {
 interface ReviewCardProps {
   item: ReviewQueueItem;
   onAnswer: (vocabularyId: string, isCorrect: boolean) => void;
+  onReview: (vocabularyId: string) => void;
 }
 
 interface SavedWordCardProps {
   item: VocabularyItem;
   topicMap: Map<string, TopicItem>;
+  onPress: (vocabularyId: string) => void;
 }
 
 const TopicChip = ({ topic, selected, onPress }: TopicChipProps) => {
@@ -100,7 +105,7 @@ const StatCard = ({ label, value, tone }: StatCardProps) => {
   );
 };
 
-const ReviewCard = ({ item, onAnswer }: ReviewCardProps) => {
+const ReviewCard = ({ item, onAnswer, onReview }: ReviewCardProps) => {
   const { borderRadius, colors, spacing } = useTheme();
   const { t } = useI18n();
   const containerStyle: ViewStyle = {
@@ -148,7 +153,7 @@ const ReviewCard = ({ item, onAnswer }: ReviewCardProps) => {
           variant="outline"
           size="sm"
           fullWidth
-          onPress={() => onAnswer(item.vocabulary.id, false)}
+          onPress={() => onReview(item.vocabulary.id)}
           style={styles.flexButton}
         />
         <Button
@@ -163,7 +168,7 @@ const ReviewCard = ({ item, onAnswer }: ReviewCardProps) => {
   );
 };
 
-const SavedWordCard = ({ item, topicMap }: SavedWordCardProps) => {
+const SavedWordCard = ({ item, topicMap, onPress }: SavedWordCardProps) => {
   const { borderRadius, colors, spacing } = useTheme();
   const { t, locale } = useI18n();
   const containerStyle: ViewStyle = {
@@ -180,7 +185,13 @@ const SavedWordCard = ({ item, topicMap }: SavedWordCardProps) => {
   const updatedLabel = new Date(item.updatedAt).toLocaleDateString(locale);
 
   return (
-    <View style={containerStyle}>
+    <TouchableOpacity
+      style={containerStyle}
+      activeOpacity={0.9}
+      onPress={() => onPress(item.id)}
+      accessibilityRole="button"
+      accessibilityLabel={`${item.word}. ${t('vocabulary_recentlySavedOpenDetailAccessibility')}`}
+    >
       <AppText variant="h6">{item.word}</AppText>
       {item.phonetic ? (
         <AppText variant="bodySm" color={colors.textSecondary} style={styles.metaSpacing}>
@@ -198,13 +209,14 @@ const SavedWordCard = ({ item, topicMap }: SavedWordCardProps) => {
           <TopicChip key={topic.id} topic={topic} selected={true} />
         ))}
       </View>
-    </View>
+    </TouchableOpacity>
   );
 };
 
 const VocabularyHomeScreen = memo(() => {
   const { borderRadius, colors, spacing } = useTheme();
   const { t } = useI18n();
+  const navigation = useNavigation<NavigationProp<AppStackParamList>>();
   const {
     cancelSaveWord,
     confirmSaveWord,
@@ -228,6 +240,9 @@ const VocabularyHomeScreen = memo(() => {
   } = useVocabularyDashboard();
 
   const topicMap = new Map(dashboard.topics.map(topic => [topic.id, topic]));
+  const openVocabularyDetail = (vocabularyId: string) => {
+    navigation.navigate(APP_ROUTES.VOCABULARY_DETAIL, { vocabularyId });
+  };
 
   const heroStyle: ViewStyle = {
     backgroundColor: colors.surface,
@@ -451,7 +466,12 @@ const VocabularyHomeScreen = memo(() => {
           </AppText>
           {dashboard.dueReviews.length > 0 ? (
             dashboard.dueReviews.map(item => (
-              <ReviewCard key={item.review.id} item={item} onAnswer={submitReview} />
+              <ReviewCard
+                key={item.review.id}
+                item={item}
+                onAnswer={submitReview}
+                onReview={openVocabularyDetail}
+              />
             ))
           ) : (
             <View
@@ -493,7 +513,14 @@ const VocabularyHomeScreen = memo(() => {
           {dashboard.vocabulary.length > 0 ? (
             dashboard.vocabulary
               .slice(0, 6)
-              .map(item => <SavedWordCard key={item.id} item={item} topicMap={topicMap} />)
+              .map(item => (
+                <SavedWordCard
+                  key={item.id}
+                  item={item}
+                  topicMap={topicMap}
+                  onPress={openVocabularyDetail}
+                />
+              ))
           ) : (
             <View
               style={[

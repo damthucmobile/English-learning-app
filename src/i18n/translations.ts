@@ -98,6 +98,7 @@ export const translations = {
       'Ban co the chon chu de phu hop. Neu bo trong, app se tu dong nhan dang va gan chu de.',
     vocabulary_topicPickerConfirm: 'Luu tu vung',
     vocabulary_topicPickerCancel: 'De sau',
+    vocabulary_relearn: 'Hoc lai',
     vocabulary_partOfSpeech_verb: 'Dong tu',
     vocabulary_partOfSpeech_noun: 'Danh tu',
     vocabulary_partOfSpeech_adjective: 'Tinh tu',
@@ -117,6 +118,7 @@ export const translations = {
     vocabulary_noReviewsHint: 'Luu mot tu moi de lan on tap dau tien xuat hien ngay.',
     vocabulary_topicLibrary: 'Thu vien chu de',
     vocabulary_recentlySaved: 'Moi luu gan day',
+    vocabulary_recentlySavedOpenDetailAccessibility: 'Mo chi tiet tu vung',
     vocabulary_emptyVault: 'Kho tu vung cua ban dang trong.',
     vocabulary_emptyVaultHint: 'Bat dau bang mot lan tra cuu o tren de luu nhung tu dau tien.',
     vocabulary_updatedAt: 'Cap nhat {date}',
@@ -130,6 +132,52 @@ export const translations = {
     vocabulary_errorAudio: 'Khong the phat audio phat am ngay luc nay.',
     vocabulary_errorSave: 'Khong the luu tu nay.',
     vocabulary_errorReview: 'Khong the cap nhat ket qua on tap.',
+    vocabulary_detail_back: 'Quay lai',
+    vocabulary_detail_errorLoad: 'Khong the tai chi tiet tu vung nay.',
+    vocabulary_detail_errorVoice: 'Khong the nhan dang giong noi luc nay.',
+    vocabulary_detail_errorVoicePermission:
+      'Ban can cap quyen nhan dang giong noi de su dung tinh nang nay.',
+    vocabulary_detail_errorVoiceRestricted:
+      'Tinh nang nhan dang giong noi dang bi gioi han tren thiet bi nay.',
+    vocabulary_detail_errorVoiceSimulator:
+      'iOS Simulator thuong khong cung cap dau vao micro hop le cho nhan dang giong noi. Hay thu tren thiet bi that.',
+    vocabulary_detail_errorVoiceAudioInputUnavailable:
+      'Khong tim thay dau vao audio hop le de ghi am. Neu ban dang dung iOS Simulator, hay chuyen sang thiet bi that.',
+    vocabulary_detail_pronunciationTitle: 'Luyen phat am',
+    vocabulary_detail_pronunciationHint:
+      'Bam bat dau, doc tu nay bang tieng Anh va xem do chinh xac theo phan tram.',
+    vocabulary_detail_startListening: 'Bat dau ghi am',
+    vocabulary_detail_stopListening: 'Dung ghi am',
+    vocabulary_detail_accuracyLabel: 'Do chinh xac',
+    vocabulary_detail_heardLabel: 'He thong nghe duoc: {text}',
+    vocabulary_detail_noTranscript: 'chua co ket qua',
+    vocabulary_detail_pronunciationFeedbackExcellent:
+      'Phat am rat tot. Hay giu nhip va trong am nhu vay.',
+    vocabulary_detail_pronunciationFeedbackGood:
+      'Ban phat am kha tot. Thu cham lai mot chut va doc ro tung am tiet hon.',
+    vocabulary_detail_pronunciationFeedbackRetry:
+      'Hay thu lai. Nghe audio mau roi lap lai tung am tiet mot cach ro rang.',
+    vocabulary_detail_sentenceTitle: 'Dat cau voi tu moi',
+    vocabulary_detail_sentenceHint: 'Viet mot cau tu nhien co chua tu "{word}" roi kiem tra.',
+    vocabulary_detail_sentenceInputLabel: 'Cau cua ban',
+    vocabulary_detail_sentencePlaceholder: 'Vi du: I stayed resilient during the hardest week.',
+    vocabulary_detail_checkSentence: 'Kiem tra cau',
+    vocabulary_detail_sentenceFeedbackTargetWord:
+      'Hay dung tu muc tieu dung dang trong cau cua ban.',
+    vocabulary_detail_sentenceFeedbackLength: 'Hay viet cau tu nhien trong khoang 5 den 24 tu.',
+    vocabulary_detail_sentenceFeedbackPunctuation: 'Them dau cau de cau hoan chinh hon.',
+    vocabulary_detail_sentenceFeedbackContext:
+      'Thu them boi canh cu the thay vi lap lai cac tu giong nhau.',
+    vocabulary_detail_sentenceFeedbackStrong:
+      'Cau rat tot. Tu muc tieu duoc dung tu nhien va de hieu.',
+    vocabulary_detail_reviewMeta: '{stage} · On lai: {date}',
+    vocabulary_detail_reviewNow: 'hom nay',
+    vocabulary_detail_micPermissionTitle: 'Cho phep micro',
+    vocabulary_detail_micPermissionMessage:
+      'Can quyen micro de nghe ban phat am va tinh do chinh xac.',
+    vocabulary_detail_micPermissionAllow: 'Cho phep',
+    vocabulary_detail_micPermissionDeny: 'Khong',
+    vocabulary_detail_micPermissionDenied: 'Ban can cap quyen micro de luyen phat am.',
     vocabulary_stage_first_learn: 'Hoc lan dau',
     vocabulary_stage_review_1: 'On tap 1',
     vocabulary_stage_review_2: 'On tap 2',
@@ -221,6 +269,7 @@ export const translations = {
       'You can choose matching topics now. If you leave this empty, the app will auto-detect suitable topics.',
     vocabulary_topicPickerConfirm: 'Save vocabulary',
     vocabulary_topicPickerCancel: 'Skip for now',
+    vocabulary_relearn: 'Relearn',
     vocabulary_partOfSpeech_verb: 'Verb',
     vocabulary_partOfSpeech_noun: 'Noun',
     vocabulary_partOfSpeech_adjective: 'Adjective',
@@ -240,6 +289,7 @@ export const translations = {
     vocabulary_noReviewsHint: 'Save a word and the first review appears immediately.',
     vocabulary_topicLibrary: 'Topic library',
     vocabulary_recentlySaved: 'Recently saved',
+    vocabulary_recentlySavedOpenDetailAccessibility: 'Open vocabulary detail',
     vocabulary_emptyVault: 'Your vocabulary vault is empty.',
     vocabulary_emptyVaultHint: 'Start with a lookup above to seed your first words.',
     vocabulary_updatedAt: 'Updated {date}',
@@ -253,6 +303,55 @@ export const translations = {
     vocabulary_errorAudio: 'Unable to play pronunciation audio right now.',
     vocabulary_errorSave: 'Unable to save this word.',
     vocabulary_errorReview: 'Unable to update review result.',
+    vocabulary_detail_back: 'Back',
+    vocabulary_detail_errorLoad: 'Unable to load this vocabulary detail.',
+    vocabulary_detail_errorVoice: 'Voice recognition is unavailable right now.',
+    vocabulary_detail_errorVoicePermission:
+      'You need to allow speech recognition to use this feature.',
+    vocabulary_detail_errorVoiceRestricted: 'Speech recognition is restricted on this device.',
+    vocabulary_detail_errorVoiceSimulator:
+      'The iOS Simulator usually does not provide a valid microphone input for speech recognition. Try this on a physical device.',
+    vocabulary_detail_errorVoiceAudioInputUnavailable:
+      'No valid audio input is available for recording. If you are using the iOS Simulator, switch to a physical device.',
+    vocabulary_detail_pronunciationTitle: 'Pronunciation practice',
+    vocabulary_detail_pronunciationHint:
+      'Start listening, say the word aloud in English, and review the percentage score.',
+    vocabulary_detail_startListening: 'Start listening',
+    vocabulary_detail_stopListening: 'Stop listening',
+    vocabulary_detail_accuracyLabel: 'Accuracy',
+    vocabulary_detail_heardLabel: 'Recognized: {text}',
+    vocabulary_detail_noTranscript: 'no result yet',
+    vocabulary_detail_pronunciationFeedbackExcellent:
+      'Excellent pronunciation. Keep the same stress and pace.',
+    vocabulary_detail_pronunciationFeedbackGood:
+      'Good attempt. Slow down a little and pronounce each syllable more clearly.',
+    vocabulary_detail_pronunciationFeedbackRetry:
+      'Try again. Listen to the sample audio and repeat the word one syllable at a time.',
+    vocabulary_detail_sentenceTitle: 'Use the word in a sentence',
+    vocabulary_detail_sentenceHint:
+      'Write a natural sentence that includes "{word}" and then check it.',
+    vocabulary_detail_sentenceInputLabel: 'Your sentence',
+    vocabulary_detail_sentencePlaceholder: 'Example: I stayed resilient during the hardest week.',
+    vocabulary_detail_checkSentence: 'Check sentence',
+    vocabulary_detail_sentenceFeedbackTargetWord:
+      'Include the target word in your sentence exactly as the lesson word.',
+    vocabulary_detail_sentenceFeedbackLength:
+      'Aim for a natural sentence length of about 5 to 24 words.',
+    vocabulary_detail_sentenceFeedbackPunctuation:
+      'Add ending punctuation to make the sentence complete.',
+    vocabulary_detail_sentenceFeedbackContext:
+      'Try adding more specific context instead of repeating the same words.',
+    vocabulary_detail_sentenceFeedbackStrong:
+      'Strong sentence. It uses the target word naturally and reads clearly.',
+    vocabulary_detail_reviewMeta: '{stage} · Review again: {date}',
+    vocabulary_detail_reviewNow: 'today',
+    vocabulary_detail_micPermissionTitle: 'Allow microphone',
+    vocabulary_detail_micPermissionMessage:
+      'Microphone access is required to listen to your pronunciation and calculate accuracy.',
+    vocabulary_detail_micPermissionAllow: 'Allow',
+    vocabulary_detail_micPermissionDeny: 'Deny',
+    vocabulary_detail_micPermissionDenied:
+      'You need to grant microphone permission to practice pronunciation.',
     vocabulary_stage_first_learn: 'First learn',
     vocabulary_stage_review_1: 'Review 1',
     vocabulary_stage_review_2: 'Review 2',
