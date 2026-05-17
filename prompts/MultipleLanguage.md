@@ -27,6 +27,9 @@ Quy uoc hien tai:
 - Supported languages: `vi`, `en`
 - Man hinh Profile la noi chuyen doi ngon ngu.
 - Cac man da duoc noi i18n: Splash, Login, Tab Navigator, Profile, Vocabulary, Loader/App shell.
+- Vocabulary preview meanings duoc translate theo ngon ngu hien tai ngay luc tra tu.
+- Saved vocabulary meanings trong dashboard phai duoc nap lai theo ngon ngu hien tai khi user chuyen language, khong duoc giu nguyen ban da luu o ngon ngu cu.
+- Khi doi language, cac hook tai du lieu hien thi can phu thuoc vao `language` de reload lai data da localize.
 
 Checklist khi mo rong them text moi:
 
@@ -35,6 +38,13 @@ Checklist khi mo rong them text moi:
 3. Neu co tham so dong, dung placeholder dang `{name}` va truyen qua `t(key, { name })`.
 4. Neu co date/time, su dung `toLocaleDateString(locale)` hoac API tuong duong voi `locale` hien tai.
 5. Chay `npm run type-check` sau khi sua.
+
+Checklist rieng cho du lieu da luu can hien thi theo ngon ngu:
+
+1. Khong gia dinh du lieu da luu trong SQLite da luon dung voi language hien tai.
+2. Neu mot field nhu `meanings` can doi theo language, xu ly localize lai trong repository/service layer khi build data cho UI.
+3. Su dung cache hop ly de tranh goi translate/dictionary lap lai khong can thiet khi nguoi dung qua lai giua man hinh.
+4. Neu localize that bai, fallback an toan ve du lieu da luu truoc do thay vi lam hong dashboard.
 
 Vi du:
 

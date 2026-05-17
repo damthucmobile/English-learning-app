@@ -30,6 +30,8 @@
 ### 4. Local-first and offline sync flow
 
 - `VocabularyRepository` is now local-first and persists to SQLite instead of AsyncStorage.
+- `VocabularyRepository` also performs smart upsert for saved words by normalized word identity to reduce duplicate vocabulary rows.
+- Saved vocabulary displayed in the dashboard may be re-localized at read time so `meanings` follow the current app language even for items stored earlier in another language.
 - Writes mark entities with `syncStatus = pending`.
 - `offlineSyncService` is responsible for:
   - detecting connectivity with NetInfo

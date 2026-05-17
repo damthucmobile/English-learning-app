@@ -37,6 +37,7 @@
 - `GOOGLE_WEB_CLIENT_ID` must be set in the active env file.
 - The current repository snapshot now includes an Android Web OAuth client in `android/app/google-services.json`.
 - Android Google Sign-In still requires the active `.env` file to provide the same Web client ID through `GOOGLE_WEB_CLIENT_ID`.
+- `.env.example` has been updated with the current Android Web client ID and should be mirrored into the active env file used at build time.
 
 ### Environment variables
 
@@ -66,6 +67,7 @@
 - Always sign out from Firebase first, then best-effort clear local Google session.
 - Prefer clear configuration errors over generic `internal-error` failures.
 - Do not make successful Firebase Auth sign-in depend on Firestore profile write permission; degrade profile sync locally when backend rules block `users/{uid}`.
+- Firestore permission errors for user profile, vocabulary, review, and token sync should be handled as degraded sync when possible, not as fatal session crashes.
 - Do not hardcode client IDs in TS when they can live in Firebase config or env.
 
 ### Validation checklist

@@ -133,11 +133,22 @@ Meaning translation requirements:
 - if app language is `vi`, meanings should be translated into Vietnamese before showing the preview
 - the translation step should happen in the vocabulary data/service layer, not by hardcoding text in UI
 - if translation fails, fall back safely to the original English meanings
+- the same rule now also applies to saved vocabulary display: when the app language changes, meanings shown in the vocabulary dashboard should refresh to the current language instead of staying in the language used at save time
 
 After saving:
 
 - save to local database
 - create review schedule automatically
+- if the word already exists, merge into the existing vocabulary item instead of creating a duplicate row
+- keep a stable vocabulary identity derived from the normalized word so repeated saves of the same word across sessions/devices can reconcile cleanly
+- merge `meanings`, `examples`, `synonyms`, `antonyms`, and `topicIds` intelligently with deduplication instead of blindly overwriting or duplicating entries
+
+Smart save requirements:
+
+- deduplicate words by a normalized key, not only by raw case-sensitive text
+- normalization should tolerate case differences, extra spaces, and punctuation variations
+- preserve existing reminder and review linkage when enriching an already saved word
+- after updating or merging an existing word, mark it pending for sync instead of generating a brand-new review identity
 
 ---
 
@@ -219,6 +230,7 @@ Requirements:
 - offline-first
 - migration-ready
 - sync-ready
+- repository logic should support local-first save, smart deduplication, and language-aware display hydration without pushing that complexity into screens
 
 ---
 
@@ -241,3 +253,8 @@ Requirements:
   updatedAt: string
 }
 ```
+
+Operational note:
+
+- current implementation keeps stored `meanings` in the saved entity, but dashboard display may localize them again at read time based on current app language
+- this allows old saved words to follow language switching without requiring an immediate schema migration
