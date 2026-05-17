@@ -29,6 +29,19 @@ class NotificationService {
   private fcmToken: string | null = null;
   private isInitialised = false;
 
+  private async ensureRemoteMessagesRegistered(): Promise<void> {
+    if (Platform.OS !== 'ios') {
+      return;
+    }
+
+    if (messaging().isDeviceRegisteredForRemoteMessages) {
+      return;
+    }
+
+    await messaging().registerDeviceForRemoteMessages();
+    Logger.info('Registered device for remote messages', null, 'Notifications');
+  }
+
   // ---------------------------------------------------------------------------
   // Initialise
   // ---------------------------------------------------------------------------
@@ -42,6 +55,7 @@ class NotificationService {
     this.registerBackgroundHandler();
     this.registerForegroundHandler();
     this.registerQuitStateHandler();
+    await this.ensureRemoteMessagesRegistered();
     await this.getToken();
     this.isInitialised = true;
     Logger.info('NotificationService initialised', null, 'Notifications');
@@ -74,6 +88,7 @@ class NotificationService {
   // ---------------------------------------------------------------------------
   async getToken(): Promise<string | null> {
     try {
+      await this.ensureRemoteMessagesRegistered();
       this.fcmToken = await messaging().getToken();
       Logger.info('FCM token obtained', null, 'Notifications');
       return this.fcmToken;

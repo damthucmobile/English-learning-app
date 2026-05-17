@@ -303,10 +303,6 @@ const VocabularyHomeScreen = memo(() => {
         scrollable
         style={[styles.screen, { backgroundColor: colors.background }]}
         contentContainerStyle={styles.contentContainer}
-        contentInsets={{
-          top: { mode: 'comfortable', min: verticalScale(24), padding: verticalScale(8) },
-          bottom: { mode: 'tab-bar', min: spacing[5], padding: spacing[5] },
-        }}
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
@@ -595,7 +591,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   contentContainer: {
     paddingHorizontal: scale(20),
-    paddingTop: verticalScale(56),
+    paddingTop: verticalScale(10),
     paddingBottom: verticalScale(32),
   } as ViewStyle,
   heroSubtitle: {
