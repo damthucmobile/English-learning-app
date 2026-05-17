@@ -1,6 +1,5 @@
 import React, { memo } from 'react';
 import {
-  Modal,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -10,9 +9,11 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useNavigation, type NavigationProp } from '@react-navigation/native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 import { AppInput } from '@components/Input';
 import { Button } from '@components/Button';
 import { AppText } from '@components/Text';
+import { BottomSheet } from '@src/components';
 import { APP_ROUTES } from '@constants/routes';
 import { useTheme } from '@hooks/useTheme';
 import { useI18n, type TranslationKey } from '@src/i18n';
@@ -404,12 +405,11 @@ const VocabularyHomeScreen = memo(() => {
                   onPress={openAudio}
                   style={pronunciationButtonStyle}
                 >
-                  <AppText
-                    variant="h6"
+                  <Ionicons
+                    name={isAudioPlaying ? 'volume-high' : 'volume-medium-outline'}
+                    size={22}
                     color={isAudioPlaying ? colors.textInverse : colors.primary}
-                  >
-                    {'\u{1F50A}'}
-                  </AppText>
+                  />
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -544,54 +544,41 @@ const VocabularyHomeScreen = memo(() => {
         </View>
       </ScrollView>
 
-      <Modal transparent visible={isTopicPickerVisible} animationType="fade" statusBarTranslucent>
-        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
-          <View
-            style={[
-              styles.topicPickerCard,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                borderRadius: borderRadius.xl,
-                padding: spacing[5],
-              },
-            ]}
-          >
-            <AppText variant="h6">{t('vocabulary_topicPickerTitle')}</AppText>
-            <AppText variant="bodySm" color={colors.textSecondary} style={styles.topicPickerHint}>
-              {t('vocabulary_topicPickerHint')}
-            </AppText>
-
-            <View style={styles.topicRow}>
-              {dashboard.topics.map(topic => (
-                <TopicChip
-                  key={topic.id}
-                  topic={topic}
-                  selected={selectedTopicIds.includes(topic.id)}
-                  onPress={toggleTopic}
-                />
-              ))}
-            </View>
-
-            <View style={styles.topicPickerActions}>
-              <Button
-                label={t('vocabulary_topicPickerCancel')}
-                onPress={cancelSaveWord}
-                variant="secondary"
-                fullWidth
-                style={styles.flexButton}
-              />
-              <Button
-                label={t('vocabulary_topicPickerConfirm')}
-                onPress={confirmSaveWord}
-                isLoading={isBusy}
-                fullWidth
-                style={styles.flexButton}
-              />
-            </View>
+      <BottomSheet
+        visible={isTopicPickerVisible}
+        onClose={cancelSaveWord}
+        title={t('vocabulary_topicPickerTitle')}
+        subtitle={t('vocabulary_topicPickerHint')}
+        footer={
+          <View style={styles.topicPickerActions}>
+            <Button
+              label={t('vocabulary_topicPickerCancel')}
+              onPress={cancelSaveWord}
+              variant="secondary"
+              fullWidth
+              style={styles.flexButton}
+            />
+            <Button
+              label={t('vocabulary_topicPickerConfirm')}
+              onPress={confirmSaveWord}
+              isLoading={isBusy}
+              fullWidth
+              style={styles.flexButton}
+            />
           </View>
+        }
+      >
+        <View style={styles.topicRow}>
+          {dashboard.topics.map(topic => (
+            <TopicChip
+              key={topic.id}
+              topic={topic}
+              selected={selectedTopicIds.includes(topic.id)}
+              onPress={toggleTopic}
+            />
+          ))}
         </View>
-      </Modal>
+      </BottomSheet>
     </>
   );
 });
@@ -645,18 +632,6 @@ const styles = StyleSheet.create({
     marginTop: scale(20),
     gap: scale(12),
   } as ViewStyle,
-  modalOverlay: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: scale(20),
-  } as ViewStyle,
-  topicPickerCard: {
-    borderWidth: 1,
-  } as ViewStyle,
-  topicPickerHint: {
-    marginTop: scale(8),
-    marginBottom: scale(16),
-  } as TextStyle,
   topicPickerActions: {
     flexDirection: 'row',
     gap: scale(12),

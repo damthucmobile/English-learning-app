@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   PermissionsAndroid,
   Platform,
@@ -6,15 +6,18 @@ import {
   StyleSheet,
   TouchableOpacity,
   View,
+  type TextInput,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
 import Voice from '@react-native-voice/voice';
 import DeviceInfo from 'react-native-device-info';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 import SoundPlayer from 'react-native-sound-player';
 import { Button } from '@components/Button';
 import { AppInput } from '@components/Input';
 import { AppText } from '@components/Text';
+import { AppHeader, HeaderGlyph, Screen, useToast } from '@src/components';
 import type { APP_ROUTES } from '@constants/routes';
 import { useTheme } from '@hooks/useTheme';
 import { useI18n } from '@src/i18n';
@@ -29,7 +32,9 @@ type Props = AppStackScreenProps<typeof APP_ROUTES.VOCABULARY_DETAIL>;
 const VocabularyDetailScreen = ({ navigation, route }: Props) => {
   const { colors, borderRadius, spacing } = useTheme();
   const { t, language, locale } = useI18n();
+  const { showToast } = useToast();
   const { vocabularyId } = route.params;
+  const sentenceInputRef = useRef<TextInput>(null);
   const [detail, setDetail] = useState<VocabularyDetailData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pronunciationError, setPronunciationError] = useState<string | null>(null);
@@ -283,249 +288,256 @@ const VocabularyDetailScreen = ({ navigation, route }: Props) => {
   }
 
   return (
-    <ScrollView
-      style={[styles.screen, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.contentContainer}
-      showsVerticalScrollIndicator={false}
-    >
-      <View style={[sectionCardStyle, { marginTop: 0 }]}>
-        <Button
-          label={t('vocabulary_detail_back')}
-          onPress={() => navigation.goBack()}
-          variant="secondary"
-          size="sm"
-        />
+    <Screen style={[styles.screen, { backgroundColor: colors.background }]}>
+      <AppHeader
+        title={detail.vocabulary.word}
+        subtitle={detail.vocabulary.phonetic || t('vocabulary_detail_screenTitle')}
+        showBackButton
+        onBackPress={() => navigation.goBack()}
+        containerStyle={styles.headerContainer}
+      />
 
-        <View style={styles.wordRow}>
-          <View style={styles.wordContent}>
-            <AppText variant="h3">{detail.vocabulary.word}</AppText>
-            {detail.vocabulary.phonetic ? (
-              <AppText variant="bodySm" color={colors.textSecondary} style={styles.metaSpacing}>
-                {detail.vocabulary.phonetic}
-              </AppText>
-            ) : null}
-            {detail.review ? (
-              <AppText variant="bodySm" color={colors.textSecondary} style={styles.metaSpacing}>
-                {t('vocabulary_detail_reviewMeta', {
-                  stage: t(`vocabulary_stage_${detail.review.stage}`),
-                  date: reviewDate ?? t('vocabulary_detail_reviewNow'),
-                })}
-              </AppText>
+      <ScrollView
+        contentContainerStyle={styles.contentContainer}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={[sectionCardStyle, { marginTop: 0 }]}>
+          <View style={styles.wordRow}>
+            <View style={styles.wordContent}>
+              <AppText variant="h3">{detail.vocabulary.word}</AppText>
+              {detail.vocabulary.phonetic ? (
+                <AppText variant="bodySm" color={colors.textSecondary} style={styles.metaSpacing}>
+                  {detail.vocabulary.phonetic}
+                </AppText>
+              ) : null}
+              {detail.review ? (
+                <AppText variant="bodySm" color={colors.textSecondary} style={styles.metaSpacing}>
+                  {t('vocabulary_detail_reviewMeta', {
+                    stage: t(`vocabulary_stage_${detail.review.stage}`),
+                    date: reviewDate ?? t('vocabulary_detail_reviewNow'),
+                  })}
+                </AppText>
+              ) : null}
+            </View>
+
+            {detail.vocabulary.audio ? (
+              <TouchableOpacity
+                activeOpacity={0.82}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  isAudioPlaying
+                    ? t('vocabulary_stopPronunciationAccessibility')
+                    : t('vocabulary_playPronunciationAccessibility')
+                }
+                onPress={() => {
+                  toggleAudio().catch(audioError => {
+                    setError(
+                      audioError instanceof Error ? audioError.message : t('vocabulary_errorAudio'),
+                    );
+                  });
+                }}
+                style={[
+                  styles.iconButton,
+                  {
+                    backgroundColor: isAudioPlaying ? colors.primary : colors.surfaceSecondary,
+                    borderColor: isAudioPlaying ? colors.primary : colors.border,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={isAudioPlaying ? 'volume-high' : 'volume-medium-outline'}
+                  size={22}
+                  color={isAudioPlaying ? colors.textInverse : colors.primary}
+                />
+              </TouchableOpacity>
             ) : null}
           </View>
 
-          {detail.vocabulary.audio ? (
-            <TouchableOpacity
-              activeOpacity={0.82}
-              accessibilityRole="button"
-              accessibilityLabel={
-                isAudioPlaying
-                  ? t('vocabulary_stopPronunciationAccessibility')
-                  : t('vocabulary_playPronunciationAccessibility')
-              }
-              onPress={() => {
-                toggleAudio().catch(audioError => {
-                  setError(
-                    audioError instanceof Error ? audioError.message : t('vocabulary_errorAudio'),
-                  );
-                });
-              }}
+          {error ? (
+            <View
               style={[
-                styles.iconButton,
-                {
-                  backgroundColor: isAudioPlaying ? colors.primary : colors.surfaceSecondary,
-                  borderColor: isAudioPlaying ? colors.primary : colors.border,
-                },
+                styles.banner,
+                { backgroundColor: colors.errorLight, borderRadius: borderRadius.md },
               ]}
             >
-              <AppText variant="h6" color={isAudioPlaying ? colors.textInverse : colors.primary}>
-                {'\u{1F50A}'}
+              <AppText variant="bodySm" color={colors.error}>
+                {error}
               </AppText>
-            </TouchableOpacity>
+            </View>
+          ) : null}
+
+          <View style={styles.topicWrap}>
+            {detail.topics.map(topic => (
+              <View
+                key={topic.id}
+                style={[
+                  styles.topicPill,
+                  { backgroundColor: topic.color, borderRadius: borderRadius.full },
+                ]}
+              >
+                <AppText variant="labelSm" color={colors.textInverse}>
+                  {topic.name}
+                </AppText>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        <View style={sectionCardStyle}>
+          <AppText variant="h6">{t('vocabulary_meanings')}</AppText>
+          {detail.vocabulary.meanings.map((meaning, index) => (
+            <AppText
+              key={`${detail.vocabulary.id}-meaning-${index}`}
+              variant="body"
+              style={styles.listItem}
+            >
+              {index + 1}. {meaning}
+            </AppText>
+          ))}
+
+          {detail.vocabulary.examples.length > 0 ? (
+            <>
+              <AppText variant="label" style={styles.sectionSpacing}>
+                {t('vocabulary_examples')}
+              </AppText>
+              {detail.vocabulary.examples.map((example, index) => (
+                <AppText
+                  key={`${detail.vocabulary.id}-example-${index}`}
+                  variant="bodySm"
+                  color={colors.textSecondary}
+                  style={styles.listItem}
+                >
+                  {index + 1}. {example}
+                </AppText>
+              ))}
+            </>
+          ) : null}
+
+          {detail.vocabulary.synonyms.length > 0 ? (
+            <AppText variant="bodySm" color={colors.textSecondary} style={styles.sectionSpacing}>
+              {t('vocabulary_synonyms', { items: detail.vocabulary.synonyms.join(', ') })}
+            </AppText>
+          ) : null}
+
+          {detail.vocabulary.antonyms.length > 0 ? (
+            <AppText variant="bodySm" color={colors.textSecondary} style={styles.metaSpacing}>
+              {t('vocabulary_antonyms', { items: detail.vocabulary.antonyms.join(', ') })}
+            </AppText>
           ) : null}
         </View>
 
-        {error ? (
-          <View
-            style={[
-              styles.banner,
-              { backgroundColor: colors.errorLight, borderRadius: borderRadius.md },
-            ]}
-          >
-            <AppText variant="bodySm" color={colors.error}>
-              {error}
-            </AppText>
-          </View>
-        ) : null}
+        <View style={sectionCardStyle}>
+          <AppText variant="h6">{t('vocabulary_detail_pronunciationTitle')}</AppText>
+          <AppText variant="bodySm" color={colors.textSecondary} style={styles.metaSpacing}>
+            {t('vocabulary_detail_pronunciationHint')}
+          </AppText>
+          <Button
+            label={
+              isListening
+                ? t('vocabulary_detail_stopListening')
+                : t('vocabulary_detail_startListening')
+            }
+            onPress={() => {
+              toggleListening().catch(toggleError => {
+                setPronunciationError(resolveVoiceErrorMessage(toggleError));
+              });
+            }}
+            variant={isListening ? 'danger' : 'primary'}
+            style={styles.sectionSpacingBlock}
+          />
 
-        <View style={styles.topicWrap}>
-          {detail.topics.map(topic => (
+          {pronunciationError ? (
             <View
-              key={topic.id}
               style={[
-                styles.topicPill,
-                { backgroundColor: topic.color, borderRadius: borderRadius.full },
+                styles.banner,
+                styles.sectionSpacingBlock,
+                { backgroundColor: colors.errorLight, borderRadius: borderRadius.md },
               ]}
             >
-              <AppText variant="labelSm" color={colors.textInverse}>
-                {topic.name}
+              <AppText variant="bodySm" color={colors.error}>
+                {pronunciationError}
               </AppText>
             </View>
-          ))}
+          ) : null}
+
+          {pronunciationResult ? (
+            <View
+              style={[
+                styles.resultCard,
+                { backgroundColor: colors.surfaceSecondary, borderRadius: borderRadius.lg },
+              ]}
+            >
+              <AppText variant="label">{t('vocabulary_detail_accuracyLabel')}</AppText>
+              <AppText
+                variant="h3"
+                color={scoreTone(pronunciationResult.score)}
+                style={styles.metaSpacing}
+              >
+                {`${pronunciationResult.score}%`}
+              </AppText>
+              <AppText variant="bodySm" color={colors.textSecondary}>
+                {t('vocabulary_detail_heardLabel', {
+                  text: pronunciationResult.transcript || t('vocabulary_detail_noTranscript'),
+                })}
+              </AppText>
+              <AppText variant="bodySm" color={colors.textSecondary} style={styles.metaSpacing}>
+                {t(pronunciationResult.feedback.key, pronunciationResult.feedback.params)}
+              </AppText>
+            </View>
+          ) : null}
         </View>
-      </View>
 
-      <View style={sectionCardStyle}>
-        <AppText variant="h6">{t('vocabulary_meanings')}</AppText>
-        {detail.vocabulary.meanings.map((meaning, index) => (
-          <AppText
-            key={`${detail.vocabulary.id}-meaning-${index}`}
-            variant="body"
-            style={styles.listItem}
-          >
-            {index + 1}. {meaning}
-          </AppText>
-        ))}
-
-        {detail.vocabulary.examples.length > 0 ? (
-          <>
-            <AppText variant="label" style={styles.sectionSpacing}>
-              {t('vocabulary_examples')}
-            </AppText>
-            {detail.vocabulary.examples.map((example, index) => (
-              <AppText
-                key={`${detail.vocabulary.id}-example-${index}`}
-                variant="bodySm"
-                color={colors.textSecondary}
-                style={styles.listItem}
-              >
-                {index + 1}. {example}
-              </AppText>
-            ))}
-          </>
-        ) : null}
-
-        {detail.vocabulary.synonyms.length > 0 ? (
-          <AppText variant="bodySm" color={colors.textSecondary} style={styles.sectionSpacing}>
-            {t('vocabulary_synonyms', { items: detail.vocabulary.synonyms.join(', ') })}
-          </AppText>
-        ) : null}
-
-        {detail.vocabulary.antonyms.length > 0 ? (
+        <View style={sectionCardStyle}>
+          <AppText variant="h6">{t('vocabulary_detail_sentenceTitle')}</AppText>
           <AppText variant="bodySm" color={colors.textSecondary} style={styles.metaSpacing}>
-            {t('vocabulary_antonyms', { items: detail.vocabulary.antonyms.join(', ') })}
+            {t('vocabulary_detail_sentenceHint', { word: detail.vocabulary.word })}
           </AppText>
-        ) : null}
-      </View>
+          <AppInput
+            ref={sentenceInputRef}
+            label={t('vocabulary_detail_sentenceInputLabel')}
+            value={sentenceInput}
+            onChangeText={text => setSentenceInput(text)}
+            placeholder={t('vocabulary_detail_sentencePlaceholder', {
+              word: detail.vocabulary.word,
+            })}
+            multiline
+            numberOfLines={4}
+            textAlignVertical="top"
+            inputStyle={styles.multilineInput}
+            containerStyle={styles.sectionSpacingBlock}
+          />
+          <Button label={t('vocabulary_detail_checkSentence')} onPress={evaluateSentence} />
 
-      <View style={sectionCardStyle}>
-        <AppText variant="h6">{t('vocabulary_detail_pronunciationTitle')}</AppText>
-        <AppText variant="bodySm" color={colors.textSecondary} style={styles.metaSpacing}>
-          {t('vocabulary_detail_pronunciationHint')}
-        </AppText>
-        <Button
-          label={
-            isListening
-              ? t('vocabulary_detail_stopListening')
-              : t('vocabulary_detail_startListening')
-          }
-          onPress={() => {
-            toggleListening().catch(toggleError => {
-              setPronunciationError(resolveVoiceErrorMessage(toggleError));
-            });
-          }}
-          variant={isListening ? 'danger' : 'primary'}
-          style={styles.sectionSpacingBlock}
-        />
-
-        {pronunciationError ? (
-          <View
-            style={[
-              styles.banner,
-              styles.sectionSpacingBlock,
-              { backgroundColor: colors.errorLight, borderRadius: borderRadius.md },
-            ]}
-          >
-            <AppText variant="bodySm" color={colors.error}>
-              {pronunciationError}
-            </AppText>
-          </View>
-        ) : null}
-
-        {pronunciationResult ? (
-          <View
-            style={[
-              styles.resultCard,
-              { backgroundColor: colors.surfaceSecondary, borderRadius: borderRadius.lg },
-            ]}
-          >
-            <AppText variant="label">{t('vocabulary_detail_accuracyLabel')}</AppText>
-            <AppText
-              variant="h3"
-              color={scoreTone(pronunciationResult.score)}
-              style={styles.metaSpacing}
+          {sentenceResult ? (
+            <View
+              style={[
+                styles.resultCard,
+                { backgroundColor: colors.surfaceSecondary, borderRadius: borderRadius.lg },
+              ]}
             >
-              {`${pronunciationResult.score}%`}
-            </AppText>
-            <AppText variant="bodySm" color={colors.textSecondary}>
-              {t('vocabulary_detail_heardLabel', {
-                text: pronunciationResult.transcript || t('vocabulary_detail_noTranscript'),
-              })}
-            </AppText>
-            <AppText variant="bodySm" color={colors.textSecondary} style={styles.metaSpacing}>
-              {t(pronunciationResult.feedback.key, pronunciationResult.feedback.params)}
-            </AppText>
-          </View>
-        ) : null}
-      </View>
-
-      <View style={sectionCardStyle}>
-        <AppText variant="h6">{t('vocabulary_detail_sentenceTitle')}</AppText>
-        <AppText variant="bodySm" color={colors.textSecondary} style={styles.metaSpacing}>
-          {t('vocabulary_detail_sentenceHint', { word: detail.vocabulary.word })}
-        </AppText>
-        <AppInput
-          label={t('vocabulary_detail_sentenceInputLabel')}
-          value={sentenceInput}
-          onChangeText={text => setSentenceInput(text)}
-          placeholder={t('vocabulary_detail_sentencePlaceholder', { word: detail.vocabulary.word })}
-          multiline
-          numberOfLines={4}
-          textAlignVertical="top"
-          inputStyle={styles.multilineInput}
-          containerStyle={styles.sectionSpacingBlock}
-        />
-        <Button label={t('vocabulary_detail_checkSentence')} onPress={evaluateSentence} />
-
-        {sentenceResult ? (
-          <View
-            style={[
-              styles.resultCard,
-              { backgroundColor: colors.surfaceSecondary, borderRadius: borderRadius.lg },
-            ]}
-          >
-            <AppText variant="label">{t('vocabulary_detail_accuracyLabel')}</AppText>
-            <AppText
-              variant="h3"
-              color={scoreTone(sentenceResult.score)}
-              style={styles.metaSpacing}
-            >
-              {`${sentenceResult.score}%`}
-            </AppText>
-            {sentenceResult.feedback.map(feedback => (
+              <AppText variant="label">{t('vocabulary_detail_accuracyLabel')}</AppText>
               <AppText
-                key={`${feedback.key}-${String(feedback.params?.word ?? '')}`}
-                variant="bodySm"
-                color={colors.textSecondary}
-                style={styles.listItem}
+                variant="h3"
+                color={scoreTone(sentenceResult.score)}
+                style={styles.metaSpacing}
               >
-                • {t(feedback.key, feedback.params)}
+                {`${sentenceResult.score}%`}
               </AppText>
-            ))}
-          </View>
-        ) : null}
-      </View>
-    </ScrollView>
+              {sentenceResult.feedback.map(feedback => (
+                <AppText
+                  key={`${feedback.key}-${String(feedback.params?.word ?? '')}`}
+                  variant="bodySm"
+                  color={colors.textSecondary}
+                  style={styles.listItem}
+                >
+                  • {t(feedback.key, feedback.params)}
+                </AppText>
+              ))}
+            </View>
+          ) : null}
+        </View>
+      </ScrollView>
+    </Screen>
   );
 };
 
@@ -535,8 +547,12 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   contentContainer: {
     paddingHorizontal: scale(20),
-    paddingTop: verticalScale(56),
+    paddingTop: verticalScale(16),
     paddingBottom: verticalScale(32),
+  } as ViewStyle,
+  headerContainer: {
+    paddingHorizontal: scale(20),
+    paddingTop: verticalScale(12),
   } as ViewStyle,
   centered: {
     flex: 1,

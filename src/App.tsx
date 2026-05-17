@@ -17,6 +17,7 @@ import { useFirebaseSession, useOfflineSync } from '@hooks/index';
 import { store, persistor } from '@store/index';
 import { RootNavigator } from '@navigation/RootNavigator';
 import { Loader } from '@components/Loader';
+import { ToastProvider } from '@src/components';
 import { useI18n } from '@src/i18n';
 import { StyleSheet } from 'react-native';
 
@@ -39,7 +40,9 @@ const App = () => {
             loading={<Loader visible message={t('common_loading')} />}
             persistor={persistor}
           >
-            <AppRuntime />
+            <ToastProvider>
+              <AppRuntime />
+            </ToastProvider>
           </PersistGate>
         </Provider>
       </SafeAreaProvider>

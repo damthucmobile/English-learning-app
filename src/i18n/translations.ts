@@ -24,6 +24,10 @@ export const translations = {
     common_themeLight: 'Sang',
     common_themeDark: 'Toi',
     common_themeSystem: 'He thong',
+    common_back: 'Quay lai',
+    common_close: 'Dong',
+    common_add: 'Them',
+    common_more: 'Them tuy chon',
 
     tab_home: 'Trang chu',
     tab_homeAccessibility: 'Tab trang chu',
@@ -133,6 +137,7 @@ export const translations = {
     vocabulary_errorSave: 'Khong the luu tu nay.',
     vocabulary_errorReview: 'Khong the cap nhat ket qua on tap.',
     vocabulary_detail_back: 'Quay lai',
+    vocabulary_detail_screenTitle: 'Chi tiet tu vung',
     vocabulary_detail_errorLoad: 'Khong the tai chi tiet tu vung nay.',
     vocabulary_detail_errorVoice: 'Khong the nhan dang giong noi luc nay.',
     vocabulary_detail_errorVoicePermission:
@@ -194,6 +199,10 @@ export const translations = {
     common_themeLight: 'Light',
     common_themeDark: 'Dark',
     common_themeSystem: 'System',
+    common_back: 'Back',
+    common_close: 'Close',
+    common_add: 'Add',
+    common_more: 'More options',
 
     tab_home: 'Home',
     tab_homeAccessibility: 'Home tab',
@@ -304,6 +313,7 @@ export const translations = {
     vocabulary_errorSave: 'Unable to save this word.',
     vocabulary_errorReview: 'Unable to update review result.',
     vocabulary_detail_back: 'Back',
+    vocabulary_detail_screenTitle: 'Vocabulary detail',
     vocabulary_detail_errorLoad: 'Unable to load this vocabulary detail.',
     vocabulary_detail_errorVoice: 'Voice recognition is unavailable right now.',
     vocabulary_detail_errorVoicePermission:

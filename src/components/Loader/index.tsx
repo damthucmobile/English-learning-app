@@ -1,7 +1,8 @@
 import React, { memo } from 'react';
-import { ActivityIndicator, Modal, View, StyleSheet, type ViewStyle } from 'react-native';
+import { ActivityIndicator, View, StyleSheet, type ViewStyle } from 'react-native';
 import { useTheme } from '@hooks/useTheme';
 import { AppText } from '@components/Text';
+import { AppModal } from '../Modal';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -28,23 +29,27 @@ export const Loader = memo(
     }
 
     return (
-      <Modal transparent animationType="fade" visible={visible} statusBarTranslucent>
-        <View style={styles.overlay}>
-          <View style={[styles.box, { backgroundColor: colors.surface }]}>
-            <ActivityIndicator size="large" color={spinnerColor} />
-            {message && (
-              <AppText
-                variant="bodySm"
-                color={colors.textSecondary}
-                align="center"
-                style={styles.message}
-              >
-                {message}
-              </AppText>
-            )}
-          </View>
+      <AppModal
+        visible={visible}
+        onClose={() => undefined}
+        dismissOnBackdropPress={false}
+        showCloseButton={false}
+        contentStyle={styles.box}
+      >
+        <View style={styles.content}>
+          <ActivityIndicator size="large" color={spinnerColor} />
+          {message && (
+            <AppText
+              variant="bodySm"
+              color={colors.textSecondary}
+              align="center"
+              style={styles.message}
+            >
+              {message}
+            </AppText>
+          )}
         </View>
-      </Modal>
+      </AppModal>
     );
   },
 );
@@ -55,22 +60,12 @@ Loader.displayName = 'Loader';
 // Styles
 // ---------------------------------------------------------------------------
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
-  } as ViewStyle,
   box: {
     padding: 28,
-    borderRadius: 16,
-    alignItems: 'center',
     minWidth: 120,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 8,
+  } as ViewStyle,
+  content: {
+    alignItems: 'center',
   } as ViewStyle,
   message: {
     marginTop: 12,

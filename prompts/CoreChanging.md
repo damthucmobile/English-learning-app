@@ -44,6 +44,15 @@
   - refreshing scheduled review reminders after sync
 - Result: users can still read saved vocabulary and due review data offline, then sync automatically when network returns.
 
+### 4.5. Shared UI infrastructure
+
+- Core reusable UI primitives now belong in `src/components/*` and should be preferred over raw screen-local wrappers when the pattern repeats.
+- Shared screen scaffolding should use a common `Screen` container and `AppHeader` instead of duplicating safe-area, back-button, and page-heading logic inside each screen.
+- `AppHeader` should support reusable slots/presets for common mobile-header patterns: back/menu on the left, centered title block or center logo, avatar/monogram/logo slots, and compact right-side action buttons.
+- App-wide transient feedback should flow through a root-mounted toast host/provider so feature screens can trigger toast messages without wiring ad-hoc overlays.
+- Shared overlays should use common components such as `AppModal` and `BottomSheet` instead of feature-local raw `Modal` implementations.
+- Feature-specific content can still live inside those shared shells; do not duplicate overlay structure or header scaffolding in each screen.
+
 ### 5. Notification model
 
 - FCM reception is configured through:

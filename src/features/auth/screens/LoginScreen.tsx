@@ -1,7 +1,6 @@
 import React, { useRef, memo } from 'react';
 import {
   View,
-  ScrollView,
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
@@ -16,6 +15,7 @@ import { Button } from '@components/Button';
 import { AppText } from '@components/Text';
 import { AppInput } from '@components/Input';
 import { Loader } from '@components/Loader';
+import { AppHeader, Screen } from '@src/components';
 import { useI18n } from '@src/i18n';
 import { scale, verticalScale } from '@utils/scale';
 import { useForm } from '@src/features/auth/screens/useLoginForm';
@@ -59,20 +59,19 @@ const LoginScreen = memo(() => {
       style={[styles.flex, { backgroundColor: colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView
+      <Screen
+        scrollable
+        style={{ backgroundColor: colors.background }}
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <AppText variant="h2" color={colors.textPrimary}>
-            {t('login_title')}
-          </AppText>
-          <AppText variant="body" color={colors.textSecondary} style={{ marginTop: spacing[2] }}>
-            {t('login_subtitle')}
-          </AppText>
-        </View>
+        <AppHeader
+          title={t('login_title')}
+          subtitle={t('login_subtitle')}
+          containerStyle={styles.header}
+          titleVariant="h2"
+        />
 
         {/* Form */}
         <View
@@ -146,7 +145,7 @@ const LoginScreen = memo(() => {
             testID="google-login-button"
           />
         </View>
-      </ScrollView>
+      </Screen>
 
       <Loader visible={isLoading} message={t('login_signingIn')} />
     </KeyboardAvoidingView>

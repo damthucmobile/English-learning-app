@@ -113,6 +113,7 @@ Topic assignment on save requirements:
 
 - topic selection should be asked when the user saves a vocabulary item, not preselected in advance on the preview by default
 - when the user taps save, show a topic selection step so they can choose matching topics manually
+- the topic selection UI should prefer the shared app `BottomSheet` component instead of a feature-local raw modal wrapper
 - if the user does not choose any topic, the app should auto-detect suitable topics from the word content and save with those topics
 - auto-detection should happen in the data/service layer, not by hardcoded UI-only behavior
 - if no strong match is found, fall back to a sensible default topic
