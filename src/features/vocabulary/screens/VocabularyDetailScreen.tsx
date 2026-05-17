@@ -32,6 +32,7 @@ const VocabularyDetailScreen = ({ navigation, route }: Props) => {
   const { vocabularyId } = route.params;
   const [detail, setDetail] = useState<VocabularyDetailData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pronunciationError, setPronunciationError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAudioPlaying, setIsAudioPlaying] = useState(false);
   const [isListening, setIsListening] = useState(false);
@@ -98,6 +99,7 @@ const VocabularyDetailScreen = ({ navigation, route }: Props) => {
         return;
       }
 
+      setPronunciationError(null);
       setPronunciationResult(
         vocabularyRepository.evaluatePronunciation(detail.vocabulary.word, event.value ?? []),
       );
@@ -105,7 +107,7 @@ const VocabularyDetailScreen = ({ navigation, route }: Props) => {
 
     const onError = (event: { error?: { message?: string } }) => {
       setIsListening(false);
-      setError(resolveVoiceErrorMessage(event.error?.message));
+      setPronunciationError(resolveVoiceErrorMessage(event.error?.message));
     };
 
     Voice.onSpeechResults = onResults;
@@ -200,16 +202,17 @@ const VocabularyDetailScreen = ({ navigation, route }: Props) => {
 
     const hasPermission = await requestMicrophonePermission();
     if (!hasPermission) {
-      setError(t('vocabulary_detail_micPermissionDenied'));
+      setPronunciationError(t('vocabulary_detail_micPermissionDenied'));
       return;
     }
 
     if (Platform.OS === 'ios' && (await DeviceInfo.isEmulator())) {
-      setError(t('vocabulary_detail_errorVoiceSimulator'));
+      setPronunciationError(t('vocabulary_detail_errorVoiceSimulator'));
       return;
     }
 
     setError(null);
+    setPronunciationError(null);
     setPronunciationResult(null);
 
     try {
@@ -224,7 +227,7 @@ const VocabularyDetailScreen = ({ navigation, route }: Props) => {
       await Voice.start('en-US');
       setIsListening(true);
     } catch (voiceError) {
-      setError(resolveVoiceErrorMessage(voiceError));
+      setPronunciationError(resolveVoiceErrorMessage(voiceError));
       setIsListening(false);
     }
   }, [detail, isListening, requestMicrophonePermission, resolveVoiceErrorMessage, t]);
@@ -428,12 +431,26 @@ const VocabularyDetailScreen = ({ navigation, route }: Props) => {
           }
           onPress={() => {
             toggleListening().catch(toggleError => {
-              setError(resolveVoiceErrorMessage(toggleError));
+              setPronunciationError(resolveVoiceErrorMessage(toggleError));
             });
           }}
           variant={isListening ? 'danger' : 'primary'}
           style={styles.sectionSpacingBlock}
         />
+
+        {pronunciationError ? (
+          <View
+            style={[
+              styles.banner,
+              styles.sectionSpacingBlock,
+              { backgroundColor: colors.errorLight, borderRadius: borderRadius.md },
+            ]}
+          >
+            <AppText variant="bodySm" color={colors.error}>
+              {pronunciationError}
+            </AppText>
+          </View>
+        ) : null}
 
         {pronunciationResult ? (
           <View
