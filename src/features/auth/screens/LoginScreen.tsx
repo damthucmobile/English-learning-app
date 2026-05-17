@@ -11,7 +11,7 @@ import {
 import { useTheme } from '@hooks/useTheme';
 import { useAppDispatch } from '@hooks/useAppDispatch';
 import { useAppSelector } from '@hooks/useAppSelector';
-import { clearError, loginAsync } from '@store/slices/authSlice';
+import { clearError, loginAsync, loginWithGoogleAsync } from '@store/slices/authSlice';
 import { Button } from '@components/Button';
 import { AppText } from '@components/Text';
 import { AppInput } from '@components/Input';
@@ -36,10 +36,23 @@ const LoginScreen = memo(() => {
   const { values, errors, handleChange, handleSubmit } = useForm({
     onSubmit: async ({ email, password }) => {
       dispatch(clearError());
-      await dispatch(loginAsync({ email, password })).unwrap();
+      try {
+        await dispatch(loginAsync({ email, password })).unwrap();
+      } catch {
+        // Error state is handled in the auth slice.
+      }
     },
     t,
   });
+
+  const handleGoogleSignIn = async () => {
+    dispatch(clearError());
+    try {
+      await dispatch(loginWithGoogleAsync()).unwrap();
+    } catch {
+      // Error state is handled in the auth slice.
+    }
+  };
 
   return (
     <KeyboardAvoidingView
@@ -114,6 +127,24 @@ const LoginScreen = memo(() => {
             style={{ marginTop: spacing[2] }}
             testID="login-button"
           />
+
+          <View style={[styles.dividerRow, { marginVertical: spacing[4] }]}>
+            <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+            <AppText variant="bodySm" color={colors.textSecondary} style={styles.dividerLabel}>
+              {t('login_orContinueWith')}
+            </AppText>
+            <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+          </View>
+
+          <Button
+            label={t('login_googleSignIn')}
+            onPress={handleGoogleSignIn}
+            variant="outline"
+            disabled={isLoading}
+            fullWidth
+            size="lg"
+            testID="google-login-button"
+          />
         </View>
       </ScrollView>
 
@@ -146,6 +177,17 @@ const styles = StyleSheet.create({
   errorBanner: {
     padding: scale(12),
     marginBottom: scale(12),
+  } as ViewStyle,
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  } as ViewStyle,
+  dividerLine: {
+    flex: 1,
+    height: StyleSheet.hairlineWidth,
+  } as ViewStyle,
+  dividerLabel: {
+    marginHorizontal: scale(12),
   } as ViewStyle,
 });
 

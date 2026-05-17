@@ -1,9 +1,17 @@
 import firestore from '@react-native-firebase/firestore';
 import type { ReviewSchedule, VocabularyItem } from '@features/vocabulary/types';
+import { Logger } from '@utils/logger';
 
 const USERS_COLLECTION = 'users';
 const VOCABULARY_COLLECTION = 'vocabulary';
 const REVIEWS_COLLECTION = 'reviews';
+
+type FirestoreLikeError = {
+  code?: string;
+  userInfo?: {
+    code?: string;
+  };
+};
 
 class FirebaseVocabularyService {
   private vocabularyCollection(userId: string) {
@@ -14,14 +22,46 @@ class FirebaseVocabularyService {
     return firestore().collection(USERS_COLLECTION).doc(userId).collection(REVIEWS_COLLECTION);
   }
 
+  private isPermissionDenied(error: unknown): boolean {
+    const firestoreError = error as FirestoreLikeError | undefined;
+    const code = firestoreError?.code ?? firestoreError?.userInfo?.code;
+    return code === 'firestore/permission-denied' || code === 'permission-denied';
+  }
+
   async getVocabulary(userId: string): Promise<VocabularyItem[]> {
-    const snapshot = await this.vocabularyCollection(userId).get();
-    return snapshot.docs.map(doc => doc.data() as VocabularyItem);
+    try {
+      const snapshot = await this.vocabularyCollection(userId).get();
+      return snapshot.docs.map(doc => doc.data() as VocabularyItem);
+    } catch (error) {
+      if (!this.isPermissionDenied(error)) {
+        throw error;
+      }
+
+      Logger.warn(
+        'Firestore denied reading remote vocabulary; using local snapshot only',
+        { userId },
+        'FirebaseVocabulary',
+      );
+      return [];
+    }
   }
 
   async getReviews(userId: string): Promise<ReviewSchedule[]> {
-    const snapshot = await this.reviewsCollection(userId).get();
-    return snapshot.docs.map(doc => doc.data() as ReviewSchedule);
+    try {
+      const snapshot = await this.reviewsCollection(userId).get();
+      return snapshot.docs.map(doc => doc.data() as ReviewSchedule);
+    } catch (error) {
+      if (!this.isPermissionDenied(error)) {
+        throw error;
+      }
+
+      Logger.warn(
+        'Firestore denied reading remote reviews; using local snapshot only',
+        { userId },
+        'FirebaseVocabulary',
+      );
+      return [];
+    }
   }
 
   async upsertVocabularyItems(userId: string, items: VocabularyItem[]): Promise<void> {
@@ -44,7 +84,19 @@ class FirebaseVocabularyService {
       );
     });
 
-    await batch.commit();
+    try {
+      await batch.commit();
+    } catch (error) {
+      if (!this.isPermissionDenied(error)) {
+        throw error;
+      }
+
+      Logger.warn(
+        'Firestore denied syncing vocabulary; keeping local pending items',
+        { userId, count: items.length },
+        'FirebaseVocabulary',
+      );
+    }
   }
 
   async upsertReviewSchedules(userId: string, reviews: ReviewSchedule[]): Promise<void> {
@@ -67,7 +119,19 @@ class FirebaseVocabularyService {
       );
     });
 
-    await batch.commit();
+    try {
+      await batch.commit();
+    } catch (error) {
+      if (!this.isPermissionDenied(error)) {
+        throw error;
+      }
+
+      Logger.warn(
+        'Firestore denied syncing reviews; keeping local pending reviews',
+        { userId, count: reviews.length },
+        'FirebaseVocabulary',
+      );
+    }
   }
 }
 

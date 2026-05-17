@@ -46,6 +46,12 @@ class OfflineSyncService {
   private unsubscribeNetInfo: (() => void) | null = null;
   private syncingUsers = new Set<string>();
 
+  private isPermissionDenied(error: unknown): boolean {
+    const firestoreError = error as { code?: string; userInfo?: { code?: string } } | undefined;
+    const code = firestoreError?.code ?? firestoreError?.userInfo?.code;
+    return code === 'firestore/permission-denied' || code === 'permission-denied';
+  }
+
   async init(getCurrentUserId: () => string | null): Promise<void> {
     await localDatabaseService.init();
 
@@ -92,6 +98,17 @@ class OfflineSyncService {
       await this.syncScheduledReminders(userId);
       Logger.info('Offline sync completed', userId, 'OfflineSync');
       return true;
+    } catch (error) {
+      if (!this.isPermissionDenied(error)) {
+        throw error;
+      }
+
+      Logger.warn(
+        'Firestore denied remote sync; continuing with local data',
+        { userId },
+        'OfflineSync',
+      );
+      return false;
     } finally {
       this.syncingUsers.delete(userId);
     }

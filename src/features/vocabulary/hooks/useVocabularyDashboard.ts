@@ -53,9 +53,9 @@ export const useVocabularyDashboard = () => {
   }, [t]);
 
   const loadDashboard = useCallback(async () => {
-    const data = await vocabularyRepository.getDashboardData();
+    const data = await vocabularyRepository.getDashboardData(language);
     setDashboard(data);
-  }, []);
+  }, [language]);
 
   useEffect(() => {
     loadDashboard().catch(loadError => {

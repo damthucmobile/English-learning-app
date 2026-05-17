@@ -12,7 +12,12 @@
           "package_name": "com.basern"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "150723761098-b80ca0hi5opij49kk3udcrnbp514mipm.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDlPGdLWF2jDN7j0wfQL83Ss-oy0ZKdHjM"
@@ -20,7 +25,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "150723761098-b80ca0hi5opij49kk3udcrnbp514mipm.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "150723761098-jv49a0dg1t2ic2gsi1hm0co637cit6mg.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.basern"
+              }
+            }
+          ]
         }
       }
     }

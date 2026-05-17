@@ -19,7 +19,7 @@ export const useFirebaseSession = () => {
 
       try {
         const profile = await firebaseUserService.ensureUserProfile(user);
-        await localDatabaseService.upsertUserProfile(profile, 'synced');
+        await localDatabaseService.upsertUserProfile(profile, profile.syncStatus ?? 'synced');
         dispatch(setUser(profile));
 
         const token = notificationService.currentToken ?? (await notificationService.getToken());
@@ -27,7 +27,7 @@ export const useFirebaseSession = () => {
           await firebaseUserService.upsertMessagingToken(profile.id, token);
           await localDatabaseService.upsertUserProfile(
             { ...profile, fcmToken: token, updatedAt: new Date().toISOString() },
-            'synced',
+            profile.syncStatus ?? 'synced',
           );
         }
 

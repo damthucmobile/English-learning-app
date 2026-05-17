@@ -1,9 +1,11 @@
 import { firebaseAuthService } from '@services/firebase';
 import { localDatabaseService } from '@services/localdb';
 import { offlineSyncService } from '@services/sync';
+import type { AppLanguage } from '@src/i18n';
 import { Logger } from '@utils/logger';
 import { DEFAULT_TOPICS, TOPIC_KEYWORDS } from '../constants';
 import { createInitialReviewSchedule, getNextReviewSchedule, isDueToday } from '../utils/srs';
+import { dictionaryService } from '../services/dictionaryService';
 import type {
   ReviewQueueItem,
   ReviewSchedule,
@@ -13,10 +15,47 @@ import type {
   VocabularyPreview,
 } from '../types';
 
-const createId = (prefix: string): string =>
-  `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+const normalizeWordKey = (value: string): string => {
+  const normalized = value
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+  return normalized || 'untitled';
+};
+
+const mergeUniqueStrings = (existing: string[], incoming: string[]): string[] => {
+  const deduped = new Map<string, string>();
+
+  [...existing, ...incoming].forEach(item => {
+    const trimmed = item.trim();
+    if (!trimmed) {
+      return;
+    }
+
+    const key = trimmed.toLocaleLowerCase();
+    if (!deduped.has(key)) {
+      deduped.set(key, trimmed);
+    }
+  });
+
+  return Array.from(deduped.values());
+};
+
+const pickPreferredValue = (incoming: string, existing: string): string => {
+  const trimmedIncoming = incoming.trim();
+  return trimmedIncoming || existing;
+};
+
+const createVocabularyId = (userId: string, word: string): string =>
+  `vocab-${userId}-${normalizeWordKey(word)}`;
 
 class VocabularyRepository {
+  private meaningCache = new Map<string, string[]>();
+
   private async getRequiredUserId(): Promise<string> {
     await localDatabaseService.init();
     const userId = firebaseAuthService.currentUserId;
@@ -51,6 +90,58 @@ class VocabularyRepository {
     return ['daily-life'];
   }
 
+  private getMeaningCacheKey(word: string, language: AppLanguage): string {
+    return `${language}:${normalizeWordKey(word)}`;
+  }
+
+  private invalidateMeaningCache(word: string): void {
+    const normalizedWordKey = normalizeWordKey(word);
+
+    for (const key of this.meaningCache.keys()) {
+      if (key.endsWith(`:${normalizedWordKey}`) || key === `en:${normalizedWordKey}`) {
+        this.meaningCache.delete(key);
+      }
+    }
+  }
+
+  private async resolveLocalizedMeanings(
+    item: VocabularyItem,
+    language: AppLanguage,
+  ): Promise<string[]> {
+    const cacheKey = this.getMeaningCacheKey(item.word, language);
+    const cached = this.meaningCache.get(cacheKey);
+
+    if (cached) {
+      return cached;
+    }
+
+    try {
+      const preview = await dictionaryService.lookupWord(item.word, language);
+      const meanings = preview.meanings.length > 0 ? preview.meanings : item.meanings;
+      this.meaningCache.set(cacheKey, meanings);
+      return meanings;
+    } catch (error) {
+      Logger.warn(
+        'Failed to localize saved vocabulary meanings; using stored meanings',
+        { word: item.word, language, error },
+        'VocabularyRepository',
+      );
+      return item.meanings;
+    }
+  }
+
+  private async localizeVocabularyItems(
+    vocabulary: VocabularyItem[],
+    language: AppLanguage,
+  ): Promise<VocabularyItem[]> {
+    return Promise.all(
+      vocabulary.map(async item => ({
+        ...item,
+        meanings: await this.resolveLocalizedMeanings(item, language),
+      })),
+    );
+  }
+
   async ensureDefaultTopics(): Promise<TopicItem[]> {
     return [...DEFAULT_TOPICS];
   }
@@ -75,19 +166,20 @@ class VocabularyRepository {
     const vocabulary = await this.listVocabulary();
     const reviews = await this.listReviews();
     const resolvedTopicIds = topicIds.length > 0 ? topicIds : this.detectTopicIds(preview);
-    const existing = vocabulary.find(
-      item => item.word.toLowerCase() === preview.word.toLowerCase(),
-    );
+    const normalizedWordKey = normalizeWordKey(preview.word);
+    const existing = vocabulary.find(item => normalizeWordKey(item.word) === normalizedWordKey);
+    const vocabularyId = existing?.id ?? createVocabularyId(userId, preview.word);
 
     const nextItem: VocabularyItem = existing
       ? {
           ...existing,
-          phonetic: preview.phonetic,
-          audio: preview.audio,
-          meanings: preview.meanings,
-          examples: preview.examples,
-          synonyms: preview.synonyms,
-          antonyms: preview.antonyms,
+          word: pickPreferredValue(preview.word, existing.word),
+          phonetic: pickPreferredValue(preview.phonetic, existing.phonetic),
+          audio: pickPreferredValue(preview.audio, existing.audio),
+          meanings: mergeUniqueStrings(existing.meanings, preview.meanings),
+          examples: mergeUniqueStrings(existing.examples, preview.examples),
+          synonyms: mergeUniqueStrings(existing.synonyms, preview.synonyms),
+          antonyms: mergeUniqueStrings(existing.antonyms, preview.antonyms),
           topicIds: Array.from(new Set([...existing.topicIds, ...resolvedTopicIds])),
           updatedAt: now,
           reminderEnabled: existing.reminderEnabled ?? true,
@@ -95,14 +187,14 @@ class VocabularyRepository {
           syncStatus: 'pending',
         }
       : {
-          id: createId('vocab'),
-          word: preview.word,
-          phonetic: preview.phonetic,
-          audio: preview.audio,
-          meanings: preview.meanings,
-          examples: preview.examples,
-          synonyms: preview.synonyms,
-          antonyms: preview.antonyms,
+          id: vocabularyId,
+          word: preview.word.trim(),
+          phonetic: preview.phonetic.trim(),
+          audio: preview.audio.trim(),
+          meanings: mergeUniqueStrings([], preview.meanings),
+          examples: mergeUniqueStrings([], preview.examples),
+          synonyms: mergeUniqueStrings([], preview.synonyms),
+          antonyms: mergeUniqueStrings([], preview.antonyms),
           topicIds: resolvedTopicIds,
           createdAt: now,
           updatedAt: now,
@@ -110,6 +202,14 @@ class VocabularyRepository {
           reminderAt: null,
           syncStatus: 'pending',
         };
+
+    if (existing && existing.id !== vocabularyId) {
+      Logger.info(
+        'Vocabulary merged into existing entry using normalized key',
+        { existingId: existing.id, normalizedWordKey },
+        'VocabularyRepository',
+      );
+    }
 
     const existingReview = reviews.find(review => review.vocabularyId === nextItem.id);
     const review = existingReview
@@ -129,6 +229,8 @@ class VocabularyRepository {
 
     await offlineSyncService.syncScheduledReminders(userId);
     await offlineSyncService.syncIfOnline(userId);
+
+    this.invalidateMeaningCache(nextItem.word);
 
     return nextItem;
   }
@@ -160,12 +262,14 @@ class VocabularyRepository {
     await offlineSyncService.syncIfOnline(userId);
   }
 
-  async getDashboardData(): Promise<VocabularyDashboardData> {
-    const [topics, vocabulary, reviews] = await Promise.all([
+  async getDashboardData(language: AppLanguage): Promise<VocabularyDashboardData> {
+    const [topics, storedVocabulary, reviews] = await Promise.all([
       this.listTopics(),
       this.listVocabulary(),
       this.listReviews(),
     ]);
+
+    const vocabulary = await this.localizeVocabularyItems(storedVocabulary, language);
 
     const vocabularyMap = new Map(vocabulary.map(item => [item.id, item]));
     const dueReviews = reviews

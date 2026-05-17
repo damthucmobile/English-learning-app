@@ -8,23 +8,25 @@ require Pod::Executable.execute_command('node', ['-p',
 platform :ios, min_ios_version_supported
 prepare_react_native_project!
 
-# linkage = ENV['USE_FRAMEWORKS']
-# if linkage != nil
-#   Pod::UI.puts "Configuring Pod with #{linkage}ally linked Frameworks".green
-#   use_frameworks! :linkage => linkage.to_sym
-# end
+linkage = ENV['USE_FRAMEWORKS']
+if linkage != nil
+  Pod::UI.puts "Configuring Pod with #{linkage}ally linked Frameworks".green
+  use_frameworks! :linkage => linkage.to_sym
+end
 
 target 'baseRN' do
   config = use_native_modules!
 
-  # Firebase's Swift pods (FirebaseCoreInternal, etc.) need to import these
-  # Objective-C pods as modules. Declaring them here with :modular_headers => true
-  # is the surgical fix — avoids the Hermes header breakage caused by the
-  # global use_modular_headers! directive.
+   # Firebase modular headers
   pod 'GoogleUtilities', :modular_headers => true
   pod 'FirebaseCore', :modular_headers => true
-  pod 'nanopb', :modular_headers => true
+  pod 'FirebaseCoreInternal', :modular_headers => true
+  pod 'FirebaseAuthInterop', :modular_headers => true
+  pod 'FirebaseAppCheckInterop', :modular_headers => true
+  pod 'FirebaseFirestoreInternal', :modular_headers => true
+  pod 'RecaptchaInterop', :modular_headers => true
   pod 'PromisesObjC', :modular_headers => true
+  pod 'nanopb', :modular_headers => true
 
   use_react_native!(
     :path => config[:reactNativePath],
@@ -40,5 +42,37 @@ target 'baseRN' do
       :mac_catalyst_enabled => false,
       # :ccache_enabled => true
     )
+
+    firebase_swift_header_paths = [
+      '$(PODS_CONFIGURATION_BUILD_DIR)/FirebaseAuth',
+      '$(PODS_CONFIGURATION_BUILD_DIR)/FirebaseAuth/Swift Compatibility Header'
+    ]
+
+    firebase_umbrella_targets = %w[RNFBApp RNFBAuth RNFBFirestore RNFBMessaging]
+
+    installer.pods_project.targets.each do |target|
+      next unless firebase_umbrella_targets.include?(target.name)
+
+      target.build_configurations.each do |build_configuration|
+        header_search_paths = build_configuration.build_settings['HEADER_SEARCH_PATHS'] || '$(inherited)'
+        header_search_paths = [header_search_paths] unless header_search_paths.is_a?(Array)
+
+        firebase_swift_header_paths.each do |path|
+          header_search_paths << path unless header_search_paths.include?(path)
+        end
+
+        build_configuration.build_settings['HEADER_SEARCH_PATHS'] = header_search_paths
+      end
+    end
+
+    Dir.glob(File.join(__dir__, 'Pods', 'Target Support Files', 'Pods-baseRN', 'Pods-baseRN*.xcconfig')).each do |xcconfig_path|
+      xcconfig_contents = File.read(xcconfig_path)
+      updated_contents = xcconfig_contents.gsub(/\s-weak_framework\s+"FirebaseFirestoreInternal"/, '')
+      next if updated_contents == xcconfig_contents
+
+      File.write(xcconfig_path, updated_contents)
+    end
   end
+
+
 end

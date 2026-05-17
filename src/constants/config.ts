@@ -14,6 +14,8 @@ export const APP_CONFIG = {
   SOCKET_URL: Config.SOCKET_URL ?? 'wss://socket.example.com',
   ENVIRONMENT: (Config.ENVIRONMENT ?? 'development') as 'development' | 'staging' | 'production',
   APP_NAME: Config.APP_NAME ?? 'BaseRN',
+  GOOGLE_IOS_CLIENT_ID: Config.GOOGLE_IOS_CLIENT_ID ?? '',
+  GOOGLE_WEB_CLIENT_ID: Config.GOOGLE_WEB_CLIENT_ID ?? '',
   ENABLE_LOGS: Config.ENABLE_LOGS === 'true',
   SENTRY_DSN: Config.SENTRY_DSN ?? '',
 } as const;

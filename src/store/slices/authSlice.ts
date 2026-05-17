@@ -22,6 +22,48 @@ interface LoginCredentials {
   password: string;
 }
 
+const hydrateAuthenticatedProfile = async (credential: {
+  user: import('@react-native-firebase/auth').FirebaseAuthTypes.User;
+}) => {
+  const profile = await firebaseUserService.ensureUserProfile(credential.user);
+  await localDatabaseService.upsertUserProfile(profile, profile.syncStatus ?? 'synced');
+  Logger.info('Firebase login successful', { userId: profile.id }, 'AuthSlice');
+  return profile;
+};
+
+interface FirebaseLikeError {
+  code?: string;
+  message?: string;
+  nativeErrorCode?: string | number | null;
+  nativeErrorMessage?: string | null;
+  userInfo?: {
+    code?: string;
+    message?: string;
+    nativeErrorCode?: string | number | null;
+    nativeErrorMessage?: string | null;
+    [key: string]: unknown;
+  };
+}
+
+const GENERIC_FIREBASE_INTERNAL_ERROR = 'An internal error has occurred, please try again.';
+
+const getAuthErrorMessage = (error: unknown): string => {
+  const firebaseError = error as FirebaseLikeError | undefined;
+  const code = firebaseError?.code ?? firebaseError?.userInfo?.code;
+  const nativeMessage =
+    firebaseError?.nativeErrorMessage ?? firebaseError?.userInfo?.nativeErrorMessage ?? null;
+
+  if (
+    code === 'auth/internal-error' &&
+    nativeMessage &&
+    nativeMessage !== GENERIC_FIREBASE_INTERNAL_ERROR
+  ) {
+    return nativeMessage;
+  }
+
+  return firebaseError?.message ?? nativeMessage ?? 'Login failed. Please try again.';
+};
+
 // ---------------------------------------------------------------------------
 // Async thunks
 // ---------------------------------------------------------------------------
@@ -30,13 +72,54 @@ export const loginAsync = createAsyncThunk<User, LoginCredentials>(
   async (credentials, { rejectWithValue }) => {
     try {
       const credential = await firebaseAuthService.signIn(credentials.email, credentials.password);
-      const profile = await firebaseUserService.ensureUserProfile(credential.user);
-      await localDatabaseService.upsertUserProfile(profile, 'synced');
-      Logger.info('Firebase login successful', { userId: profile.id }, 'AuthSlice');
-      return profile;
+      return await hydrateAuthenticatedProfile(credential);
     } catch (error: unknown) {
-      const msg = (error as { message?: string })?.message ?? 'Login failed. Please try again.';
+      const firebaseError = error as FirebaseLikeError | undefined;
+      Logger.error(
+        'Firebase login failed',
+        {
+          code: firebaseError?.code ?? firebaseError?.userInfo?.code ?? null,
+          message: firebaseError?.message ?? firebaseError?.userInfo?.message ?? null,
+          nativeErrorCode:
+            firebaseError?.nativeErrorCode ?? firebaseError?.userInfo?.nativeErrorCode ?? null,
+          nativeErrorMessage:
+            firebaseError?.nativeErrorMessage ??
+            firebaseError?.userInfo?.nativeErrorMessage ??
+            null,
+          userInfo: firebaseError?.userInfo ?? null,
+        },
+        'AuthSlice',
+      );
+      const msg = getAuthErrorMessage(error);
       return rejectWithValue(msg);
+    }
+  },
+);
+
+export const loginWithGoogleAsync = createAsyncThunk<User, void>(
+  'auth/loginWithGoogle',
+  async (_, { rejectWithValue }) => {
+    try {
+      const credential = await firebaseAuthService.signInWithGoogle();
+      return await hydrateAuthenticatedProfile(credential);
+    } catch (error: unknown) {
+      const firebaseError = error as FirebaseLikeError | undefined;
+      Logger.error(
+        'Google login failed',
+        {
+          code: firebaseError?.code ?? firebaseError?.userInfo?.code ?? null,
+          message: firebaseError?.message ?? firebaseError?.userInfo?.message ?? null,
+          nativeErrorCode:
+            firebaseError?.nativeErrorCode ?? firebaseError?.userInfo?.nativeErrorCode ?? null,
+          nativeErrorMessage:
+            firebaseError?.nativeErrorMessage ??
+            firebaseError?.userInfo?.nativeErrorMessage ??
+            null,
+          userInfo: firebaseError?.userInfo ?? null,
+        },
+        'AuthSlice',
+      );
+      return rejectWithValue(getAuthErrorMessage(error));
     }
   },
 );
@@ -62,7 +145,10 @@ export const refreshUserAsync = createAsyncThunk<User, void>(
       }
 
       const remoteProfile = await firebaseUserService.ensureUserProfile(currentUser);
-      await localDatabaseService.upsertUserProfile(remoteProfile, 'synced');
+      await localDatabaseService.upsertUserProfile(
+        remoteProfile,
+        remoteProfile.syncStatus ?? 'synced',
+      );
       return remoteProfile;
     } catch (error: unknown) {
       const localUserId = firebaseAuthService.currentUserId;
@@ -120,6 +206,21 @@ const authSlice = createSlice({
         state.isAuthenticated = true;
       })
       .addCase(loginAsync.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload as string;
+      });
+
+    builder
+      .addCase(loginWithGoogleAsync.pending, state => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(loginWithGoogleAsync.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.user = action.payload;
+        state.isAuthenticated = true;
+      })
+      .addCase(loginWithGoogleAsync.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload as string;
       });
