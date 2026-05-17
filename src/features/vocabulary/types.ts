@@ -98,6 +98,7 @@ export interface VocabularyStats {
   totalSaved: number;
   dueToday: number;
   mastered: number;
+  masteryPercent: number;
   totalTopics: number;
 }
 

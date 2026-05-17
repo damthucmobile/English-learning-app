@@ -1,4 +1,5 @@
 import NetInfo from '@react-native-community/netinfo';
+import { AppState, type AppStateStatus, type NativeEventSubscription } from 'react-native';
 import type { ReviewSchedule, VocabularyItem } from '@features/vocabulary/types';
 import { notificationService } from '@services/notification';
 import { Logger } from '@utils/logger';
@@ -9,6 +10,13 @@ import {
   type SyncStatus,
 } from '@services/firebase';
 import { localDatabaseService } from '@services/localdb';
+
+const FULL_SYNC_COOLDOWN_MS = 2 * 60 * 1000;
+
+type SyncOptions = {
+  pullRemote?: boolean;
+  forcePull?: boolean;
+};
 
 const isRemoteNewer = (localUpdatedAt: string, remoteUpdatedAt: string): boolean =>
   new Date(remoteUpdatedAt).getTime() > new Date(localUpdatedAt).getTime();
@@ -25,7 +33,10 @@ const mergeByLatest = <T extends { id: string; updatedAt: string; syncStatus?: S
     const remote = result.get(item.id);
 
     if (!remote) {
-      result.set(item.id, item);
+      result.set(
+        item.id,
+        item.syncStatus === 'pending' ? item : { ...item, syncStatus: 'pending' },
+      );
       return;
     }
 
@@ -34,7 +45,17 @@ const mergeByLatest = <T extends { id: string; updatedAt: string; syncStatus?: S
       return;
     }
 
-    result.set(item.id, isRemoteNewer(item.updatedAt, remote.updatedAt) ? remote : item);
+    if (isRemoteNewer(item.updatedAt, remote.updatedAt)) {
+      result.set(item.id, remote);
+      return;
+    }
+
+    if (new Date(item.updatedAt).getTime() > new Date(remote.updatedAt).getTime()) {
+      result.set(item.id, { ...item, syncStatus: 'pending' });
+      return;
+    }
+
+    result.set(item.id, item);
   });
 
   return Array.from(result.values()).sort(
@@ -44,7 +65,36 @@ const mergeByLatest = <T extends { id: string; updatedAt: string; syncStatus?: S
 
 class OfflineSyncService {
   private unsubscribeNetInfo: (() => void) | null = null;
+  private appStateSubscription: NativeEventSubscription | null = null;
+  private getCurrentUserId: (() => string | null) | null = null;
+  private appState: AppStateStatus = AppState.currentState;
+  private lastFullSyncAt = new Map<string, number>();
   private syncingUsers = new Set<string>();
+
+  private triggerAutoSync(forcePull = false): void {
+    const userId = this.getCurrentUserId?.();
+
+    if (!userId) {
+      return;
+    }
+
+    this.syncIfOnline(userId, { pullRemote: true, forcePull }).catch(error => {
+      Logger.error('Automatic sync failed', error, 'OfflineSync');
+    });
+  }
+
+  private shouldPullRemoteSnapshot(userId: string, forcePull: boolean): boolean {
+    if (forcePull) {
+      return true;
+    }
+
+    const lastFullSync = this.lastFullSyncAt.get(userId);
+    if (!lastFullSync) {
+      return true;
+    }
+
+    return Date.now() - lastFullSync >= FULL_SYNC_COOLDOWN_MS;
+  }
 
   private isPermissionDenied(error: unknown): boolean {
     const firestoreError = error as { code?: string; userInfo?: { code?: string } } | undefined;
@@ -54,6 +104,7 @@ class OfflineSyncService {
 
   async init(getCurrentUserId: () => string | null): Promise<void> {
     await localDatabaseService.init();
+    this.getCurrentUserId = getCurrentUserId;
 
     if (this.unsubscribeNetInfo) {
       return;
@@ -64,9 +115,18 @@ class OfflineSyncService {
       const userId = getCurrentUserId();
 
       if (online && userId) {
-        this.syncIfOnline(userId).catch(error => {
+        this.syncIfOnline(userId, { pullRemote: true, forcePull: true }).catch(error => {
           Logger.error('Network resume sync failed', error, 'OfflineSync');
         });
+      }
+    });
+
+    this.appStateSubscription = AppState.addEventListener('change', nextAppState => {
+      const becameActive = this.appState.match(/inactive|background/) && nextAppState === 'active';
+      this.appState = nextAppState;
+
+      if (becameActive) {
+        this.triggerAutoSync();
       }
     });
   }
@@ -74,6 +134,11 @@ class OfflineSyncService {
   dispose(): void {
     this.unsubscribeNetInfo?.();
     this.unsubscribeNetInfo = null;
+    this.appStateSubscription?.remove();
+    this.appStateSubscription = null;
+
+    this.getCurrentUserId = null;
+    this.lastFullSyncAt.clear();
   }
 
   private async isOnline(): Promise<boolean> {
@@ -81,7 +146,7 @@ class OfflineSyncService {
     return Boolean(state.isConnected) && state.isInternetReachable !== false;
   }
 
-  async syncIfOnline(userId: string): Promise<boolean> {
+  async syncIfOnline(userId: string, options: SyncOptions = {}): Promise<boolean> {
     if (!userId || this.syncingUsers.has(userId)) {
       return false;
     }
@@ -94,7 +159,13 @@ class OfflineSyncService {
 
     try {
       await this.pushPendingChanges(userId);
-      await this.pullRemoteSnapshot(userId);
+
+      if (options.pullRemote && this.shouldPullRemoteSnapshot(userId, options.forcePull ?? false)) {
+        await this.pullRemoteSnapshot(userId);
+        this.lastFullSyncAt.set(userId, Date.now());
+        await this.pushPendingChanges(userId);
+      }
+
       await this.syncScheduledReminders(userId);
       Logger.info('Offline sync completed', userId, 'OfflineSync');
       return true;
@@ -135,19 +206,31 @@ class OfflineSyncService {
     }
 
     if (pendingVocabulary.length > 0) {
-      await firebaseVocabularyService.upsertVocabularyItems(userId, pendingVocabulary);
-      await localDatabaseService.markVocabularySynced(
+      const vocabularySynced = await firebaseVocabularyService.upsertVocabularyItems(
         userId,
-        pendingVocabulary.map(item => item.id),
+        pendingVocabulary,
       );
+
+      if (vocabularySynced) {
+        await localDatabaseService.markVocabularySynced(
+          userId,
+          pendingVocabulary.map(item => item.id),
+        );
+      }
     }
 
     if (pendingReviews.length > 0) {
-      await firebaseVocabularyService.upsertReviewSchedules(userId, pendingReviews);
-      await localDatabaseService.markReviewsSynced(
+      const reviewsSynced = await firebaseVocabularyService.upsertReviewSchedules(
         userId,
-        pendingReviews.map(review => review.id),
+        pendingReviews,
       );
+
+      if (reviewsSynced) {
+        await localDatabaseService.markReviewsSynced(
+          userId,
+          pendingReviews.map(review => review.id),
+        );
+      }
     }
   }
 

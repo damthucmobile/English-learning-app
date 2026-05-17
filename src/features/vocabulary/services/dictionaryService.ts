@@ -38,6 +38,20 @@ const compactStrings = (values: Array<string | undefined>): string[] => {
   return Array.from(new Set(cleaned));
 };
 
+const normalizeAudioUrl = (value?: string): string | undefined => {
+  const trimmed = value?.trim();
+
+  if (!trimmed) {
+    return undefined;
+  }
+
+  if (trimmed.startsWith('//')) {
+    return `https:${trimmed}`;
+  }
+
+  return trimmed;
+};
+
 const slicePreview = (values: string[], max: number): string[] => values.slice(0, max);
 
 const getPrimaryPartOfSpeech = (entry: DictionaryEntry): string =>
@@ -45,7 +59,8 @@ const getPrimaryPartOfSpeech = (entry: DictionaryEntry): string =>
 
 const mapEntryToPreview = (entry: DictionaryEntry): VocabularyPreview => {
   const phonetic = entry.phonetic ?? entry.phonetics?.find(item => item.text)?.text ?? '';
-  const audio = entry.phonetics?.find(item => item.audio)?.audio ?? '';
+  const audio =
+    compactStrings(entry.phonetics?.map(item => normalizeAudioUrl(item.audio)) ?? [])[0] ?? '';
   const partOfSpeech = getPrimaryPartOfSpeech(entry);
   const meanings = compactStrings(
     entry.meanings?.flatMap(

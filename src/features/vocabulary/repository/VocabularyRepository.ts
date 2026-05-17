@@ -108,29 +108,43 @@ class VocabularyRepository {
     }
   }
 
-  private async resolveLocalizedMeanings(
+  private async resolveLocalizedVocabulary(
     item: VocabularyItem,
     language: AppLanguage,
-  ): Promise<string[]> {
+  ): Promise<Pick<VocabularyItem, 'meanings' | 'phonetic' | 'audio'>> {
     const cacheKey = this.getMeaningCacheKey(item.word, language);
     const cached = this.meaningCache.get(cacheKey);
 
-    if (cached) {
-      return cached;
+    const needsMetadataRefresh = !item.audio.trim() || !item.phonetic.trim();
+
+    if (cached && !needsMetadataRefresh) {
+      return {
+        meanings: cached,
+        phonetic: item.phonetic,
+        audio: item.audio,
+      };
     }
 
     try {
       const preview = await dictionaryService.lookupWord(item.word, language);
       const meanings = preview.meanings.length > 0 ? preview.meanings : item.meanings;
       this.meaningCache.set(cacheKey, meanings);
-      return meanings;
+      return {
+        meanings,
+        phonetic: pickPreferredValue(preview.phonetic, item.phonetic),
+        audio: pickPreferredValue(preview.audio, item.audio),
+      };
     } catch (error) {
       Logger.warn(
         'Failed to localize saved vocabulary meanings; using stored meanings',
         { word: item.word, language, error },
         'VocabularyRepository',
       );
-      return item.meanings;
+      return {
+        meanings: item.meanings,
+        phonetic: item.phonetic,
+        audio: item.audio,
+      };
     }
   }
 
@@ -139,10 +153,16 @@ class VocabularyRepository {
     language: AppLanguage,
   ): Promise<VocabularyItem[]> {
     return Promise.all(
-      vocabulary.map(async item => ({
-        ...item,
-        meanings: await this.resolveLocalizedMeanings(item, language),
-      })),
+      vocabulary.map(async item => {
+        const localized = await this.resolveLocalizedVocabulary(item, language);
+
+        return {
+          ...item,
+          meanings: localized.meanings,
+          phonetic: localized.phonetic,
+          audio: localized.audio,
+        };
+      }),
     );
   }
 
@@ -232,7 +252,7 @@ class VocabularyRepository {
     });
 
     await offlineSyncService.syncScheduledReminders(userId);
-    await offlineSyncService.syncIfOnline(userId);
+    await offlineSyncService.syncIfOnline(userId, { pullRemote: false });
 
     this.invalidateMeaningCache(nextItem.word);
 
@@ -263,7 +283,7 @@ class VocabularyRepository {
       'pending',
     );
     await offlineSyncService.syncScheduledReminders(userId);
-    await offlineSyncService.syncIfOnline(userId);
+    await offlineSyncService.syncIfOnline(userId, { pullRemote: false });
   }
 
   async getVocabularyDetail(
@@ -310,6 +330,7 @@ class VocabularyRepository {
     const vocabulary = await this.localizeVocabularyItems(storedVocabulary, language);
 
     const vocabularyMap = new Map(vocabulary.map(item => [item.id, item]));
+    const validReviews = reviews.filter(review => vocabularyMap.has(review.vocabularyId));
     const dueReviews = reviews
       .filter(review => isDueToday(review.nextReviewAt))
       .map(review => {
@@ -344,7 +365,16 @@ class VocabularyRepository {
       stats: {
         totalSaved: vocabulary.length,
         dueToday: dueReviews.length,
-        mastered: reviews.filter(review => review.stage === 'mastered').length,
+        mastered: validReviews.filter(review => review.stage === 'mastered').length,
+        masteryPercent:
+          vocabulary.length > 0
+            ? Math.round(
+                validReviews.reduce(
+                  (total, review) => total + Math.max(0, Math.min(100, review.masteryLevel)),
+                  0,
+                ) / vocabulary.length,
+              )
+            : 0,
         totalTopics: topics.length,
       },
     };

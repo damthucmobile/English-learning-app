@@ -29,6 +29,8 @@ const SplashScreen = () => {
   const isAuthenticated = useAppSelector(state => state.auth.isAuthenticated);
 
   useEffect(() => {
+    let isCancelled = false;
+
     const bootstrap = async () => {
       try {
         // 1. Security checks
@@ -46,14 +48,23 @@ const SplashScreen = () => {
       } catch (error) {
         Logger.error('Bootstrap error', error, 'Splash');
       } finally {
+        if (isCancelled) {
+          return;
+        }
+
         // 4. Navigate based on auth state (redux-persist already rehydrated by now)
         navigation.replace(isAuthenticated ? ROOT_ROUTES.APP : ROOT_ROUTES.AUTH);
       }
     };
 
-    bootstrap();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    bootstrap().catch(error => {
+      Logger.error('Splash bootstrap failed', error, 'Splash');
+    });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [isAuthenticated, navigation]);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.primary }]}>

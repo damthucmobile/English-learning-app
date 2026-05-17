@@ -31,7 +31,7 @@ export const useFirebaseSession = () => {
           );
         }
 
-        await offlineSyncService.syncIfOnline(profile.id);
+        await offlineSyncService.syncIfOnline(profile.id, { pullRemote: true, forcePull: true });
       } catch (error) {
         Logger.error('Firebase session hydration failed', error, 'useFirebaseSession');
       }

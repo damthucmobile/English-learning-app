@@ -20,6 +20,7 @@
     "lint:fix": "eslint . --ext .ts,.tsx,.js,.jsx --fix",
     "format": "prettier --write \"src/**/*.{ts,tsx,js,jsx}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,js,jsx}\"",
+    "postinstall": "node scripts/fix-voice-android.cjs",
     "type-check": "tsc --noEmit",
     "prepare": "husky",
     "clean": "react-native clean"

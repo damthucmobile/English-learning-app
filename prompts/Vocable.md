@@ -125,6 +125,10 @@ Pronunciation playback requirements:
 - do not open the pronunciation URL in an external browser or player
 - support play/stop interaction on the same control
 - keep the control accessible with a proper accessibility label
+- pronunciation recording and speech recognition should go through a local app wrapper/service instead of importing the voice package directly inside screens
+- the wrapper must tolerate Android native module name differences such as `Voice` vs `RCTVoice`
+- Android speech-recognition service checks must await the native result instead of assuming a synchronous return value
+- if the legacy `@react-native-voice/voice` Android module is kept, preserve the repository patch that replaces deprecated `jcenter()` usage and removes legacy support-library dependencies that conflict with AndroidX
 
 Meaning translation requirements:
 

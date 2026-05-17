@@ -9,7 +9,6 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import Voice from '@react-native-voice/voice';
 import DeviceInfo from 'react-native-device-info';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import SoundPlayer from 'react-native-sound-player';
@@ -21,6 +20,7 @@ import type { APP_ROUTES } from '@constants/routes';
 import { useTheme } from '@hooks/useTheme';
 import { useI18n } from '@src/i18n';
 import type { AppStackScreenProps } from '@src/navigation/types';
+import Voice from '@src/services/native/voice';
 import { Logger } from '@utils/logger';
 import { scale, verticalScale } from '@utils/scale';
 import { vocabularyRepository } from '../repository/VocabularyRepository';
@@ -32,6 +32,7 @@ const VocabularyDetailScreen = ({ navigation, route }: Props) => {
   const { colors, borderRadius, spacing } = useTheme();
   const { t, language, locale } = useI18n();
   const { vocabularyId } = route.params;
+  const hasVoiceNativeModule = useMemo(() => Voice.isNativeModuleAvailable, []);
   const sentenceInputRef = useRef<TextInput>(null);
   const [detail, setDetail] = useState<VocabularyDetailData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -60,6 +61,15 @@ const VocabularyDetailScreen = ({ navigation, route }: Props) => {
 
       if (rawMessage.includes('IsFormatSampleRateAndChannelCountValid')) {
         return t('vocabulary_detail_errorVoiceAudioInputUnavailable');
+      }
+
+      if (
+        rawMessage.includes('startSpeech') ||
+        rawMessage.includes('destroySpeech') ||
+        rawMessage.includes('isSpeechAvailable') ||
+        rawMessage.includes('Voice native module is unavailable')
+      ) {
+        return t('vocabulary_detail_errorVoiceModuleUnavailable');
       }
 
       if (rawMessage.includes('User denied access to speech recognition')) {
@@ -157,6 +167,34 @@ const VocabularyDetailScreen = ({ navigation, route }: Props) => {
     return new Date(detail.review.nextReviewAt).toLocaleDateString(locale);
   }, [detail?.review?.nextReviewAt, locale]);
 
+  const ensureVoiceReady = useCallback(async (): Promise<boolean> => {
+    if (!hasVoiceNativeModule) {
+      setPronunciationError(t('vocabulary_detail_errorVoiceModuleUnavailable'));
+      return false;
+    }
+
+    try {
+      const isSpeechAvailable = await Voice.isAvailable();
+      if (!isSpeechAvailable) {
+        setPronunciationError(t('vocabulary_detail_errorVoiceRestricted'));
+        return false;
+      }
+
+      if (Platform.OS === 'android') {
+        const services = await Voice.getSpeechRecognitionServices();
+        if (!Array.isArray(services) || services.length === 0) {
+          setPronunciationError(t('vocabulary_detail_errorVoiceServiceUnavailable'));
+          return false;
+        }
+      }
+
+      return true;
+    } catch (voiceAvailabilityError) {
+      setPronunciationError(resolveVoiceErrorMessage(voiceAvailabilityError));
+      return false;
+    }
+  }, [hasVoiceNativeModule, resolveVoiceErrorMessage, t]);
+
   const requestMicrophonePermission = useCallback(async (): Promise<boolean> => {
     if (Platform.OS !== 'android') {
       return true;
@@ -198,8 +236,18 @@ const VocabularyDetailScreen = ({ navigation, route }: Props) => {
     }
 
     if (isListening) {
+      if (!hasVoiceNativeModule) {
+        setIsListening(false);
+        return;
+      }
+
       await Voice.stop();
       setIsListening(false);
+      return;
+    }
+
+    const isVoiceReady = await ensureVoiceReady();
+    if (!isVoiceReady) {
       return;
     }
 
@@ -233,7 +281,15 @@ const VocabularyDetailScreen = ({ navigation, route }: Props) => {
       setPronunciationError(resolveVoiceErrorMessage(voiceError));
       setIsListening(false);
     }
-  }, [detail, isListening, requestMicrophonePermission, resolveVoiceErrorMessage, t]);
+  }, [
+    detail,
+    ensureVoiceReady,
+    hasVoiceNativeModule,
+    isListening,
+    requestMicrophonePermission,
+    resolveVoiceErrorMessage,
+    t,
+  ]);
 
   const evaluateSentence = useCallback(() => {
     if (!detail) {

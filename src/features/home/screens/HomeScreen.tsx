@@ -35,6 +35,7 @@ const EMPTY_DASHBOARD: VocabularyDashboardData = {
     totalSaved: 0,
     dueToday: 0,
     mastered: 0,
+    masteryPercent: 0,
     totalTopics: 0,
   },
 };
@@ -49,7 +50,6 @@ interface StatCardProps {
 interface InsightCardProps {
   title: string;
   value: string;
-  description: string;
   icon: React.ComponentProps<typeof Ionicons>['name'];
   accentColor: string;
   backgroundColor: string;
@@ -96,14 +96,7 @@ const StatCard = ({ label, value, tone, icon }: StatCardProps) => {
   );
 };
 
-const InsightCard = ({
-  title,
-  value,
-  description,
-  icon,
-  accentColor,
-  backgroundColor,
-}: InsightCardProps) => {
+const InsightCard = ({ title, value, icon, accentColor, backgroundColor }: InsightCardProps) => {
   const { colors, borderRadius, spacing } = useTheme();
 
   return (
@@ -128,15 +121,13 @@ const InsightCard = ({
       <AppText variant="h5" color={colors.textPrimary} style={styles.insightValue}>
         {value}
       </AppText>
-      <AppText variant="bodySm" color={colors.textSecondary}>
-        {description}
-      </AppText>
     </View>
   );
 };
 
 const TopicCourseCard = ({ topic, wordCount, dueCount }: TopicCourseCardProps) => {
   const { colors, borderRadius, spacing } = useTheme();
+  const { t } = useI18n();
 
   return (
     <View
@@ -168,14 +159,11 @@ const TopicCourseCard = ({ topic, wordCount, dueCount }: TopicCourseCardProps) =
           </AppText>
         </View>
       </View>
-      <AppText variant="bodySm" color={colors.textSecondary} style={styles.topicCardHint}>
-        {wordCount > 0 ? `${wordCount} tu dang hoc` : 'Chua co tu nao trong chu de nay'}
-      </AppText>
       <View style={styles.topicMetaRow}>
         <View style={[styles.topicMetaPill, { backgroundColor: colors.surfaceSecondary }]}>
           <Ionicons name="albums-outline" size={14} color={colors.textSecondary} />
           <AppText variant="caption" color={colors.textSecondary} style={styles.topicMetaText}>
-            {wordCount} tu
+            {t('home_topicWords', { count: wordCount })}
           </AppText>
         </View>
         <View style={[styles.topicMetaPill, { backgroundColor: colors.surfaceSecondary }]}>
@@ -189,7 +177,7 @@ const TopicCourseCard = ({ topic, wordCount, dueCount }: TopicCourseCardProps) =
             color={dueCount > 0 ? colors.warning : colors.textSecondary}
             style={styles.topicMetaText}
           >
-            {dueCount > 0 ? `${dueCount} can on` : 'On on dinh'}
+            {dueCount > 0 ? t('home_topicDue', { count: dueCount }) : t('home_topicStable')}
           </AppText>
         </View>
       </View>
@@ -295,13 +283,10 @@ const HomeScreen = memo(() => {
       {},
     );
   }, [dashboard.dueReviews, dashboard.topics, dashboard.vocabulary]);
-  const masteryPercent = useMemo(() => {
-    if (dashboard.stats.totalSaved === 0) {
-      return 0;
-    }
-
-    return Math.min(100, Math.round((dashboard.stats.mastered / dashboard.stats.totalSaved) * 100));
-  }, [dashboard.stats.mastered, dashboard.stats.totalSaved]);
+  const masteryPercent = useMemo(
+    () => Math.max(0, Math.min(100, dashboard.stats.masteryPercent)),
+    [dashboard.stats.masteryPercent],
+  );
   const masteryCircumference = 2 * Math.PI * 42;
   const masteryStrokeOffset = masteryCircumference * (1 - masteryPercent / 100);
   const bestReviewStreak = useMemo(
@@ -361,7 +346,10 @@ const HomeScreen = memo(() => {
           {t('home_title')}
         </AppText>
         <AppText variant="body" color={colors.textSecondary} style={styles.heroSubtitle}>
-          {t('home_subtitle')}
+          {t('home_summary', {
+            dueToday: dashboard.stats.dueToday,
+            mastered: dashboard.stats.mastered,
+          })}
         </AppText>
 
         <View style={styles.heroActions}>
@@ -416,14 +404,11 @@ const HomeScreen = memo(() => {
           ]}
         >
           <View style={styles.progressCopyBlock}>
-            <AppText variant="labelSm" color={colors.primary}>
-              {t('home_masteryEyebrow')}
-            </AppText>
             <AppText variant="h5" color={colors.textPrimary} style={styles.progressTitle}>
               {t('home_masteryTitle')}
             </AppText>
             <AppText variant="bodySm" color={colors.textSecondary} style={styles.progressHint}>
-              {t('home_masteryHint', {
+              {t('home_masteryCompact', {
                 mastered: dashboard.stats.mastered,
                 total: dashboard.stats.totalSaved,
               })}
@@ -476,7 +461,6 @@ const HomeScreen = memo(() => {
                 ? `${bestReviewStreak} ${t('home_streakUnit')}`
                 : t('home_streakEmptyValue')
             }
-            description={t('home_streakHint')}
             icon="flame-outline"
             accentColor={colors.warning}
             backgroundColor={colors.warningLight}
@@ -484,7 +468,6 @@ const HomeScreen = memo(() => {
           <InsightCard
             title={t('home_focusTitle')}
             value={`${activeLearningCount}`}
-            description={t('home_focusHint')}
             icon="sparkles-outline"
             accentColor={colors.info}
             backgroundColor={colors.infoLight}
@@ -505,12 +488,7 @@ const HomeScreen = memo(() => {
           ]}
         >
           <View style={styles.sectionHeader}>
-            <View>
-              <AppText variant="h6">{t('home_coursesTitle')}</AppText>
-              <AppText variant="bodySm" color={colors.textSecondary} style={styles.sectionHint}>
-                {t('home_coursesHint')}
-              </AppText>
-            </View>
+            <AppText variant="h6">{t('home_coursesTitle')}</AppText>
           </View>
           {topTopics.length > 0 ? (
             <View style={styles.topicGrid}>
@@ -546,9 +524,6 @@ const HomeScreen = memo(() => {
         <View style={styles.sectionHeaderInline}>
           <View style={styles.sectionHeaderContent}>
             <AppText variant="h6">{t('home_dueTitle')}</AppText>
-            <AppText variant="bodySm" color={colors.textSecondary} style={styles.sectionHint}>
-              {t('home_dueHint')}
-            </AppText>
           </View>
           <TouchableOpacity
             activeOpacity={0.85}
@@ -598,9 +573,6 @@ const HomeScreen = memo(() => {
         <View style={styles.sectionHeaderInline}>
           <View style={styles.sectionHeaderContent}>
             <AppText variant="h6">{t('home_recentTitle')}</AppText>
-            <AppText variant="bodySm" color={colors.textSecondary} style={styles.sectionHint}>
-              {t('home_recentHint')}
-            </AppText>
           </View>
           <TouchableOpacity
             activeOpacity={0.85}
@@ -773,7 +745,6 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   insightValue: {
     marginTop: scale(14),
-    marginBottom: scale(8),
   } as TextStyle,
   statCard: {
     flex: 1,
@@ -815,9 +786,6 @@ const styles = StyleSheet.create({
     paddingVertical: scale(8),
     alignSelf: 'flex-start',
   } as ViewStyle,
-  sectionHint: {
-    marginTop: scale(4),
-  } as TextStyle,
   topicGrid: {
     gap: scale(12),
   } as ViewStyle,
@@ -849,9 +817,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: scale(14),
   } as ViewStyle,
-  topicCardHint: {
-    marginTop: scale(12),
-  } as TextStyle,
   topicMetaRow: {
     flexDirection: 'row',
     gap: scale(8),

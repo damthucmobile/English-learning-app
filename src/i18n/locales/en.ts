@@ -22,13 +22,15 @@ export const en = {
   tab_profileAccessibility: 'Profile tab',
 
   home_eyebrow: 'Learning overview',
-  home_title: 'Track courses, saved words, and review momentum in one place',
+  home_title: "Today's study focus",
   home_subtitle:
     'Get a quick view of active topics, upcoming review items, and recently saved vocabulary so the next study step is obvious.',
-  home_openVocabulary: 'Open vocabulary tab',
+  home_summary: '{dueToday} items due, {mastered} words mastered.',
+  home_openVocabulary: 'Open vocabulary',
   home_masteryEyebrow: 'Overall progress',
-  home_masteryTitle: 'Mastery progress ring',
+  home_masteryTitle: 'Mastery progress',
   home_masteryHint: 'You have moved {mastered}/{total} saved words into the stable mastered group.',
+  home_masteryCompact: '{mastered}/{total} words mastered',
   home_masteryLabel: 'Mastered',
   home_coursesCount: 'Topics',
   home_coursesTitle: 'Learning topics',
@@ -46,6 +48,9 @@ export const en = {
   home_dueHint: 'Open any item to jump straight into its detail view and practice again.',
   home_recentTitle: 'Recently saved words',
   home_recentHint: 'These are the latest words added to your personal study vault.',
+  home_topicWords: '{count} words',
+  home_topicDue: '{count} due',
+  home_topicStable: 'Stable',
   home_viewAll: 'View all',
   home_reviewNow: 'today',
   home_errorLoad: 'Unable to load the overview right now.',
@@ -127,9 +132,9 @@ export const en = {
   profile_accountHint: 'You can safely sign out from this device at any time.',
   profile_signOut: 'Sign Out',
 
-  vocabulary_heroTitle: 'Build your vocabulary every day',
+  vocabulary_heroTitle: 'Look up vocabulary',
   vocabulary_heroSubtitle:
-    'Search a word, preview clean dictionary data, assign topics, and automatically schedule spaced repetition reviews.',
+    'Type an English word to see its meaning, pronunciation, and save it fast.',
   vocabulary_searchLabel: 'Search vocabulary',
   vocabulary_searchPlaceholder: 'Type an English word',
   vocabulary_lookupWord: 'Lookup word',
@@ -191,15 +196,24 @@ export const en = {
   vocabulary_detail_errorVoicePermission:
     'You need to allow speech recognition to use this feature.',
   vocabulary_detail_errorVoiceRestricted: 'Speech recognition is restricted on this device.',
+  vocabulary_detail_errorVoiceModuleUnavailable:
+    'This Android device did not load the voice recording module. Reinstall the app or rebuild the latest Android binary.',
+  vocabulary_detail_errorVoiceServiceUnavailable:
+    'No speech recognition service is available on this device. Install the Google app or enable voice input in Android settings.',
+  vocabulary_detail_errorVoiceRecoveryAction:
+    'Unable to open the voice support settings on this device.',
   vocabulary_detail_errorVoiceSimulator:
     'The iOS Simulator usually does not provide a valid microphone input for speech recognition. Try this on a physical device.',
   vocabulary_detail_errorVoiceAudioInputUnavailable:
     'No valid audio input is available for recording. If you are using the iOS Simulator, switch to a physical device.',
   vocabulary_detail_pronunciationTitle: 'Pronunciation practice',
+  vocabulary_detail_audioUnavailable: 'This word does not have pronunciation audio yet.',
   vocabulary_detail_pronunciationHint:
     'Start listening, say the word aloud in English, and review the percentage score.',
   vocabulary_detail_startListening: 'Start listening',
   vocabulary_detail_stopListening: 'Stop listening',
+  vocabulary_detail_installVoiceService: 'Install Google app',
+  vocabulary_detail_openAppSettings: 'Open app settings',
   vocabulary_detail_accuracyLabel: 'Accuracy',
   vocabulary_detail_heardLabel: 'Recognized: {text}',
   vocabulary_detail_noTranscript: 'no result yet',

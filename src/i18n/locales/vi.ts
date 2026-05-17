@@ -20,13 +20,15 @@ export const vi = {
   tab_profileAccessibility: 'Tab cá nhân',
 
   home_eyebrow: 'Tổng quan học tập',
-  home_title: 'Theo dõi khóa học, từ đã lưu và lịch ôn tập trong một nơi',
+  home_title: 'Trọng tâm học hôm nay',
   home_subtitle:
     'Xem nhanh chủ đề đang học, hàng đợi ôn tập cần xử lý và các từ vựng mới lưu để tiếp tục học không bị đứt nhịp.',
-  home_openVocabulary: 'Mở tab từ vựng',
+  home_summary: '{dueToday} mục cần ôn, {mastered} từ đã nhớ ổn định.',
+  home_openVocabulary: 'Mở từ vựng',
   home_masteryEyebrow: 'Tiến độ tổng quan',
-  home_masteryTitle: 'Vòng tiến độ ghi nhớ',
+  home_masteryTitle: 'Tiến độ ghi nhớ',
   home_masteryHint: 'Bạn đã đưa {mastered}/{total} từ vựng vào nhóm ghi nhớ ổn định.',
+  home_masteryCompact: '{mastered}/{total} từ đã nhớ',
   home_masteryLabel: 'Đã nhớ',
   home_coursesCount: 'Chủ đề',
   home_coursesTitle: 'Chủ đề đang học',
@@ -44,6 +46,9 @@ export const vi = {
   home_dueHint: 'Chạm vào một mục để mở chi tiết và học lại ngay.',
   home_recentTitle: 'Từ vựng mới lưu',
   home_recentHint: 'Đây là những từ bạn vừa thêm gần đây vào kho học tập.',
+  home_topicWords: '{count} từ',
+  home_topicDue: '{count} cần ôn',
+  home_topicStable: 'Ổn định',
   home_viewAll: 'Xem tất cả',
   home_reviewNow: 'hôm nay',
   home_errorLoad: 'Không thể tải dữ liệu tổng quan lúc này.',
@@ -122,11 +127,10 @@ export const vi = {
   profile_accountHint: 'Bạn có thể đăng xuất an toàn bất cứ lúc nào trên thiết bị này.',
   profile_signOut: 'Đăng xuất',
 
-  vocabulary_heroTitle: 'Xây dựng vốn từ vựng mỗi ngày',
-  vocabulary_heroSubtitle:
-    'Tra từ, xem trước dữ liệu từ điển, gán chủ đề và tự động tạo lịch ôn tập lặp lại ngắt quãng.',
+  vocabulary_heroTitle: 'Tra cứu từ vựng',
+  vocabulary_heroSubtitle: 'Nhập một từ tiếng Anh để xem nghĩa, phát âm và lưu nhanh.',
   vocabulary_searchLabel: 'Tìm từ vựng',
-  vocabulary_searchPlaceholder: 'Nhập một từ tiếng Anh',
+  vocabulary_searchPlaceholder: 'Nhập từ tiếng Anh',
   vocabulary_lookupWord: 'Tra cứu',
   vocabulary_refresh: 'Làm mới',
   vocabulary_savedWords: 'Từ đã lưu',
@@ -187,15 +191,24 @@ export const vi = {
     'Bạn cần cấp quyền nhận dạng giọng nói để sử dụng tính năng này.',
   vocabulary_detail_errorVoiceRestricted:
     'Tính năng nhận dạng giọng nói đang bị giới hạn trên thiết bị này.',
+  vocabulary_detail_errorVoiceModuleUnavailable:
+    'Thiết bị Android này chưa nạp được mô-đun ghi âm giọng nói. Hãy cài lại ứng dụng hoặc build lại bản Android mới nhất.',
+  vocabulary_detail_errorVoiceServiceUnavailable:
+    'Thiết bị này chưa có dịch vụ nhận dạng giọng nói khả dụng. Hãy cài Google app hoặc bật Voice input trong cài đặt Android.',
+  vocabulary_detail_errorVoiceRecoveryAction:
+    'Không thể mở trang cài đặt hỗ trợ giọng nói trên thiết bị này.',
   vocabulary_detail_errorVoiceSimulator:
     'iOS Simulator thường không cung cấp đầu vào micro hợp lệ cho nhận dạng giọng nói. Hãy thử trên thiết bị thật.',
   vocabulary_detail_errorVoiceAudioInputUnavailable:
     'Không tìm thấy đầu vào audio hợp lệ để ghi âm. Nếu bạn đang dùng iOS Simulator, hãy chuyển sang thiết bị thật.',
   vocabulary_detail_pronunciationTitle: 'Luyện phát âm',
+  vocabulary_detail_audioUnavailable: 'Từ này hiện chưa có audio phát âm.',
   vocabulary_detail_pronunciationHint:
     'Bấm bắt đầu, đọc từ này bằng tiếng Anh và xem độ chính xác theo phần trăm.',
   vocabulary_detail_startListening: 'Bắt đầu ghi âm',
   vocabulary_detail_stopListening: 'Dừng ghi âm',
+  vocabulary_detail_installVoiceService: 'Cài Google app',
+  vocabulary_detail_openAppSettings: 'Mở cài đặt ứng dụng',
   vocabulary_detail_accuracyLabel: 'Độ chính xác',
   vocabulary_detail_heardLabel: 'Hệ thống nghe được: {text}',
   vocabulary_detail_noTranscript: 'chưa có kết quả',

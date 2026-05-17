@@ -37,6 +37,8 @@ interface ReviewCardProps {
   item: ReviewQueueItem;
   onAnswer: (vocabularyId: string, isCorrect: boolean) => void;
   onReview: (vocabularyId: string) => void;
+  onPlayAudio: (audioUrl: string) => void;
+  isAudioPlaying: boolean;
 }
 
 interface SavedWordCardProps {
@@ -105,7 +107,7 @@ const StatCard = ({ label, value, tone }: StatCardProps) => {
   );
 };
 
-const ReviewCard = ({ item, onAnswer, onReview }: ReviewCardProps) => {
+const ReviewCard = ({ item, onAnswer, onReview, onPlayAudio, isAudioPlaying }: ReviewCardProps) => {
   const { borderRadius, colors, spacing } = useTheme();
   const { t } = useI18n();
   const containerStyle: ViewStyle = {
@@ -127,17 +129,46 @@ const ReviewCard = ({ item, onAnswer, onReview }: ReviewCardProps) => {
 
   return (
     <View style={containerStyle}>
-      <AppText variant="label" color={colors.textSecondary}>
-        {t(`vocabulary_stage_${item.review.stage}`)}
-      </AppText>
-      <AppText variant="h5" style={metaStyle}>
-        {item.vocabulary.word}
-      </AppText>
-      {item.vocabulary.phonetic ? (
-        <AppText variant="bodySm" color={colors.textSecondary} style={metaStyle}>
-          {item.vocabulary.phonetic}
-        </AppText>
-      ) : null}
+      <View style={styles.reviewHeaderRow}>
+        <View style={styles.reviewHeaderContent}>
+          <AppText variant="label" color={colors.textSecondary}>
+            {t(`vocabulary_stage_${item.review.stage}`)}
+          </AppText>
+          <AppText variant="h5" style={metaStyle}>
+            {item.vocabulary.word}
+          </AppText>
+          {item.vocabulary.phonetic ? (
+            <AppText variant="bodySm" color={colors.textSecondary} style={metaStyle}>
+              {item.vocabulary.phonetic}
+            </AppText>
+          ) : null}
+        </View>
+        {item.vocabulary.audio ? (
+          <TouchableOpacity
+            activeOpacity={0.82}
+            accessibilityRole="button"
+            accessibilityLabel={
+              isAudioPlaying
+                ? t('vocabulary_stopPronunciationAccessibility')
+                : t('vocabulary_playPronunciationAccessibility')
+            }
+            onPress={() => onPlayAudio(item.vocabulary.audio)}
+            style={[
+              styles.reviewAudioButton,
+              {
+                backgroundColor: isAudioPlaying ? colors.primary : colors.surfaceSecondary,
+                borderColor: isAudioPlaying ? colors.primary : colors.border,
+              },
+            ]}
+          >
+            <Ionicons
+              name={isAudioPlaying ? 'volume-high' : 'volume-medium-outline'}
+              size={18}
+              color={isAudioPlaying ? colors.textInverse : colors.primary}
+            />
+          </TouchableOpacity>
+        ) : null}
+      </View>
       <AppText variant="body" style={metaStyle}>
         {item.vocabulary.meanings[0]}
       </AppText>
@@ -222,11 +253,13 @@ const VocabularyHomeScreen = memo(() => {
     confirmSaveWord,
     dashboard,
     error,
+    activeAudioUrl,
     isAudioPlaying,
     isBusy,
     isRefreshing,
     isTopicPickerVisible,
     openAudio,
+    playAudioUrl,
     preview,
     saveWord,
     searchTerm,
@@ -247,7 +280,7 @@ const VocabularyHomeScreen = memo(() => {
   const heroStyle: ViewStyle = {
     backgroundColor: colors.surface,
     borderRadius: borderRadius['2xl'],
-    padding: spacing[5],
+    padding: spacing[4],
     borderWidth: 1,
     borderColor: colors.border,
   };
@@ -314,34 +347,63 @@ const VocabularyHomeScreen = memo(() => {
         showsVerticalScrollIndicator={false}
       >
         <View style={heroStyle}>
-          <AppText variant="h3">{t('vocabulary_heroTitle')}</AppText>
-          <AppText variant="body" color={colors.textSecondary} style={styles.heroSubtitle}>
-            {t('vocabulary_heroSubtitle')}
-          </AppText>
+          <View style={styles.heroHeaderRow}>
+            <View style={styles.heroHeaderContent}>
+              <AppText variant="h4" style={styles.heroTitle}>
+                {t('vocabulary_heroTitle')}
+              </AppText>
+              <AppText variant="bodySm" color={colors.textSecondary} style={styles.heroSubtitle}>
+                {t('vocabulary_heroSubtitle')}
+              </AppText>
+            </View>
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={onRefresh}
+              style={[
+                styles.heroRefreshButton,
+                {
+                  backgroundColor: colors.surfaceSecondary,
+                  borderRadius: borderRadius.full,
+                  borderColor: colors.border,
+                },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={t('vocabulary_refresh')}
+            >
+              <Ionicons name="refresh-outline" size={18} color={colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
 
-          <AppInput
-            label={t('vocabulary_searchLabel')}
-            value={searchTerm}
-            onChangeText={setSearchTerm}
-            autoCapitalize="none"
-            autoCorrect={false}
-            placeholder={t('vocabulary_searchPlaceholder')}
-            returnKeyType="search"
-            onSubmitEditing={searchWord}
-          />
-
-          <View style={styles.actionRow}>
+          <View style={styles.searchRow}>
+            <AppInput
+              value={searchTerm}
+              onChangeText={setSearchTerm}
+              autoCapitalize="none"
+              autoCorrect={false}
+              placeholder={t('vocabulary_searchPlaceholder')}
+              returnKeyType="search"
+              onSubmitEditing={searchWord}
+              containerStyle={styles.searchInputWrap}
+              leftIcon={<Ionicons name="search-outline" size={18} color={colors.textSecondary} />}
+              rightIcon={
+                searchTerm.trim().length > 0 ? (
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    onPress={() => setSearchTerm('')}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('common_close')}
+                  >
+                    <Ionicons name="close-circle" size={18} color={colors.textTertiary} />
+                  </TouchableOpacity>
+                ) : null
+              }
+            />
             <Button
               label={t('vocabulary_lookupWord')}
               onPress={searchWord}
               isLoading={isBusy}
-              style={styles.flexButton}
-            />
-            <Button
-              label={t('vocabulary_refresh')}
-              variant="secondary"
-              onPress={onRefresh}
-              style={styles.flexButton}
+              fullWidth
+              style={styles.searchButton}
             />
           </View>
 
@@ -471,6 +533,8 @@ const VocabularyHomeScreen = memo(() => {
                 item={item}
                 onAnswer={submitReview}
                 onReview={openVocabularyDetail}
+                onPlayAudio={playAudioUrl}
+                isAudioPlaying={activeAudioUrl === item.vocabulary.audio}
               />
             ))
           ) : (
@@ -594,14 +658,38 @@ const styles = StyleSheet.create({
     paddingTop: verticalScale(10),
     paddingBottom: verticalScale(32),
   } as ViewStyle,
-  heroSubtitle: {
-    marginTop: scale(8),
-    marginBottom: scale(20),
+  heroTitle: {
+    maxWidth: '92%',
   } as TextStyle,
-  actionRow: {
+  heroSubtitle: {
+    marginTop: scale(6),
+    lineHeight: scale(22),
+  } as TextStyle,
+  heroHeaderRow: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
     gap: scale(12),
-    marginTop: scale(4),
+  } as ViewStyle,
+  heroHeaderContent: {
+    flex: 1,
+  } as ViewStyle,
+  heroRefreshButton: {
+    width: scale(36),
+    height: scale(36),
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+  } as ViewStyle,
+  searchRow: {
+    gap: scale(10),
+    marginTop: scale(16),
+  } as ViewStyle,
+  searchInputWrap: {
+    marginBottom: 0,
+  } as ViewStyle,
+  searchButton: {
+    minHeight: scale(48),
   } as ViewStyle,
   flexButton: {
     flex: 1,
@@ -609,6 +697,23 @@ const styles = StyleSheet.create({
   topicRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+  } as ViewStyle,
+  reviewHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: scale(12),
+  } as ViewStyle,
+  reviewHeaderContent: {
+    flex: 1,
+  } as ViewStyle,
+  reviewAudioButton: {
+    width: scale(36),
+    height: scale(36),
+    borderRadius: scale(18),
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
   } as ViewStyle,
   listItem: {
     marginBottom: scale(8),

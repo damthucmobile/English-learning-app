@@ -14,6 +14,7 @@ const EMPTY_DASHBOARD: VocabularyDashboardData = {
     totalSaved: 0,
     dueToday: 0,
     mastered: 0,
+    masteryPercent: 0,
     totalTopics: 0,
   },
 };
@@ -27,17 +28,17 @@ export const useVocabularyDashboard = () => {
   const [isTopicPickerVisible, setIsTopicPickerVisible] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [isAudioPlaying, setIsAudioPlaying] = useState(false);
+  const [activeAudioUrl, setActiveAudioUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   useEffect(() => {
     const playingSubscription = SoundPlayer.addEventListener('FinishedPlaying', () => {
-      setIsAudioPlaying(false);
+      setActiveAudioUrl(null);
     });
 
     const loadingErrorSubscription = SoundPlayer.addEventListener('OnSetupError', () => {
-      setIsAudioPlaying(false);
+      setActiveAudioUrl(null);
       setError(t('vocabulary_errorAudio'));
     });
 
@@ -64,7 +65,7 @@ export const useVocabularyDashboard = () => {
   }, [loadDashboard, t]);
 
   useEffect(() => {
-    setIsAudioPlaying(false);
+    setActiveAudioUrl(null);
 
     try {
       SoundPlayer.stop();
@@ -163,31 +164,45 @@ export const useVocabularyDashboard = () => {
     [loadDashboard, t],
   );
 
+  const playAudioUrl = useCallback(
+    async (audioUrl: string) => {
+      if (!audioUrl.trim()) {
+        return;
+      }
+
+      setError(null);
+
+      try {
+        if (activeAudioUrl === audioUrl) {
+          SoundPlayer.stop();
+          setActiveAudioUrl(null);
+          return;
+        }
+
+        if (Platform.OS === 'ios') {
+          SoundPlayer.setSpeaker(true);
+        }
+
+        SoundPlayer.playUrl(audioUrl);
+        setActiveAudioUrl(audioUrl);
+      } catch {
+        setActiveAudioUrl(null);
+        setError(t('vocabulary_errorAudio'));
+      }
+    },
+    [activeAudioUrl, t],
+  );
+
   const openAudio = useCallback(async () => {
     if (!preview?.audio) {
       return;
     }
 
-    setError(null);
+    await playAudioUrl(preview.audio);
+  }, [playAudioUrl, preview?.audio]);
 
-    try {
-      if (isAudioPlaying) {
-        SoundPlayer.stop();
-        setIsAudioPlaying(false);
-        return;
-      }
-
-      if (Platform.OS === 'ios') {
-        SoundPlayer.setSpeaker(true);
-      }
-
-      SoundPlayer.playUrl(preview.audio);
-      setIsAudioPlaying(true);
-    } catch {
-      setIsAudioPlaying(false);
-      setError(t('vocabulary_errorAudio'));
-    }
-  }, [isAudioPlaying, preview, t]);
+  const previewAudio = preview?.audio ?? '';
+  const isAudioPlaying = Boolean(previewAudio) && activeAudioUrl === previewAudio;
 
   return {
     dashboard,
@@ -198,7 +213,9 @@ export const useVocabularyDashboard = () => {
     isBusy,
     isRefreshing,
     isTopicPickerVisible,
+    activeAudioUrl,
     openAudio,
+    playAudioUrl,
     preview,
     saveWord,
     searchTerm,

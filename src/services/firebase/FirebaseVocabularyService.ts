@@ -64,9 +64,9 @@ class FirebaseVocabularyService {
     }
   }
 
-  async upsertVocabularyItems(userId: string, items: VocabularyItem[]): Promise<void> {
+  async upsertVocabularyItems(userId: string, items: VocabularyItem[]): Promise<boolean> {
     if (items.length === 0) {
-      return;
+      return true;
     }
 
     const batch = firestore().batch();
@@ -86,6 +86,7 @@ class FirebaseVocabularyService {
 
     try {
       await batch.commit();
+      return true;
     } catch (error) {
       if (!this.isPermissionDenied(error)) {
         throw error;
@@ -96,12 +97,13 @@ class FirebaseVocabularyService {
         { userId, count: items.length },
         'FirebaseVocabulary',
       );
+      return false;
     }
   }
 
-  async upsertReviewSchedules(userId: string, reviews: ReviewSchedule[]): Promise<void> {
+  async upsertReviewSchedules(userId: string, reviews: ReviewSchedule[]): Promise<boolean> {
     if (reviews.length === 0) {
-      return;
+      return true;
     }
 
     const batch = firestore().batch();
@@ -121,6 +123,7 @@ class FirebaseVocabularyService {
 
     try {
       await batch.commit();
+      return true;
     } catch (error) {
       if (!this.isPermissionDenied(error)) {
         throw error;
@@ -131,6 +134,7 @@ class FirebaseVocabularyService {
         { userId, count: reviews.length },
         'FirebaseVocabulary',
       );
+      return false;
     }
   }
 }
