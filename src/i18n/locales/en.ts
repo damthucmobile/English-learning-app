@@ -13,6 +13,16 @@ export const en = {
   common_close: 'Close',
   common_add: 'Add',
   common_more: 'More options',
+  notification_openSettings: 'Open settings',
+  notification_permissionTitle: 'Enable study reminders',
+  notification_permissionMessage:
+    'This app already has review reminders scheduled, but notification permission is disabled. Turn notifications on so study reminders can appear in the notification shade or on the lock screen when they are due.',
+  notification_exactAlarmTitle: 'Allow exact alarms',
+  notification_exactAlarmMessage:
+    'Android is blocking exact alarms, so study reminders may arrive late. Allow exact alarms so scheduled review reminders can fire close to their intended time.',
+  notification_settingsErrorTitle: 'Unable to open settings',
+  notification_settingsErrorMessage:
+    'The device could not open notification settings right now. Try opening the app settings manually.',
 
   tab_home: 'Home',
   tab_homeAccessibility: 'Home tab',
@@ -128,6 +138,27 @@ export const en = {
   profile_snapshotLanguageTitle: 'App language',
   profile_snapshotThemeTitle: 'Theme mode',
   profile_snapshotStatusTitle: 'Status',
+  profile_notificationsSection: 'Study reminders',
+  profile_notificationsHint:
+    'Quickly verify whether notification access and exact alarm access still allow review reminders to run reliably.',
+  profile_notificationPermission: 'App notifications',
+  profile_notificationPermissionDescriptionEnabled:
+    'Notifications are enabled. Study reminders can appear in the notification tray or on the lock screen when due.',
+  profile_notificationPermissionDescriptionDisabled:
+    'Notifications are disabled. Study reminders will not be delivered properly until this permission is turned back on.',
+  profile_notificationPermissionDescriptionChecking:
+    'The app is checking the current notification permission for scheduled reviews.',
+  profile_notificationExactAlarm: 'Exact alarms',
+  profile_notificationExactAlarmDescriptionEnabled:
+    'Exact alarms are enabled. Android can fire study reminders close to the scheduled time.',
+  profile_notificationExactAlarmDescriptionDisabled:
+    'Exact alarms are disabled. Reminders may still arrive, but they are more likely to be delayed while the device is idle.',
+  profile_notificationExactAlarmDescriptionChecking:
+    'The app is checking the current Android exact alarm access.',
+  profile_notificationEnabled: 'Enabled',
+  profile_notificationDisabled: 'Disabled',
+  profile_notificationChecking: 'Checking',
+  profile_manageAction: 'Manage',
   profile_accountSection: 'Account',
   profile_accountHint: 'You can safely sign out from this device at any time.',
   profile_signOut: 'Sign Out',

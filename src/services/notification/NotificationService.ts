@@ -1,7 +1,9 @@
 import messaging from '@react-native-firebase/messaging';
 import notifee, {
   AlarmType,
+  AndroidNotificationSetting,
   AndroidImportance,
+  AuthorizationStatus,
   EventType,
   TriggerType,
 } from '@notifee/react-native';
@@ -9,12 +11,25 @@ import type { FirebaseMessagingTypes } from '@react-native-firebase/messaging';
 import { Logger } from '@utils/logger';
 import { Platform } from 'react-native';
 import type { ScheduledReviewReminder } from '@services/firebase';
+import { openVocabularyDetail } from '../../navigation/navigationService';
 
 export type NotificationPayload = {
+  id?: string;
   title: string;
   body: string;
+  channelId?: string;
   data?: Record<string, string>;
 };
+
+export type ReminderDeliveryHealth = {
+  notificationsEnabled: boolean;
+  exactAlarmsEnabled: boolean;
+};
+
+const DEFAULT_CHANNEL_ID = 'default';
+const VOCABULARY_REMINDER_CHANNEL_ID = 'vocabulary-reminders';
+const REVIEW_REMINDER_ID_PREFIX = 'review-reminder-';
+const MAX_TRIGGER_REMINDERS = 32;
 
 /**
  * Centralised push notification service.
@@ -28,6 +43,74 @@ export type NotificationPayload = {
 class NotificationService {
   private fcmToken: string | null = null;
   private isInitialised = false;
+
+  private buildReviewReminderId(reviewId: string): string {
+    return `${REVIEW_REMINDER_ID_PREFIX}${reviewId}`;
+  }
+
+  private buildReviewReminderPayload(reminder: ScheduledReviewReminder): NotificationPayload {
+    return {
+      id: this.buildReviewReminderId(reminder.reviewId),
+      title: 'Vocabulary reminder',
+      body: `Review "${reminder.word}" before you forget it.`,
+      channelId: VOCABULARY_REMINDER_CHANNEL_ID,
+      data: {
+        vocabularyId: reminder.vocabularyId,
+        reviewId: reminder.reviewId,
+        type: 'vocabulary-review',
+      },
+    };
+  }
+
+  private async getNotificationSettings() {
+    return notifee.getNotificationSettings();
+  }
+
+  private async hasNotificationPermission(): Promise<boolean> {
+    const settings = await this.getNotificationSettings();
+    return settings.authorizationStatus >= AuthorizationStatus.AUTHORIZED;
+  }
+
+  private async canScheduleExactAlarms(): Promise<boolean> {
+    if (Platform.OS !== 'android') {
+      return true;
+    }
+
+    const settings = await this.getNotificationSettings();
+    return settings.android.alarm === AndroidNotificationSetting.ENABLED;
+  }
+
+  private async getManagedReminderIds(): Promise<string[]> {
+    return (await notifee.getTriggerNotificationIds()).filter(id =>
+      id.startsWith(REVIEW_REMINDER_ID_PREFIX),
+    );
+  }
+
+  private async getDisplayedReminderIds(): Promise<Set<string>> {
+    const displayedNotifications = await notifee.getDisplayedNotifications();
+
+    return new Set(
+      displayedNotifications
+        .map(({ notification }) => notification.id)
+        .filter((id): id is string => Boolean(id?.startsWith(REVIEW_REMINDER_ID_PREFIX))),
+    );
+  }
+
+  private handleNotificationNavigation(data?: Record<string, string>): void {
+    if (!data || data.type !== 'vocabulary-review' || !data.vocabularyId) {
+      return;
+    }
+
+    const opened = openVocabularyDetail(data.vocabularyId);
+
+    if (!opened) {
+      Logger.info(
+        'Vocabulary detail navigation queued until app navigator is available',
+        data.vocabularyId,
+        'Notifications',
+      );
+    }
+  }
 
   private async ensureRemoteMessagesRegistered(): Promise<void> {
     if (Platform.OS !== 'ios') {
@@ -50,7 +133,7 @@ class NotificationService {
       return;
     }
 
-    await this.requestPermission();
+    const permissionGranted = await this.requestPermission();
     await this.createAndroidChannels();
     this.registerBackgroundHandler();
     this.registerForegroundHandler();
@@ -58,6 +141,13 @@ class NotificationService {
     await this.ensureRemoteMessagesRegistered();
     await this.getToken();
     this.isInitialised = true;
+    if (!permissionGranted) {
+      Logger.warn(
+        'Notifications are not authorized; reminder delivery is limited',
+        null,
+        'Notifications',
+      );
+    }
     Logger.info('NotificationService initialised', null, 'Notifications');
   }
 
@@ -66,10 +156,8 @@ class NotificationService {
   // ---------------------------------------------------------------------------
   async requestPermission(): Promise<boolean> {
     if (Platform.OS === 'ios') {
-      const authStatus = await messaging().requestPermission();
-      const granted =
-        authStatus === messaging.AuthorizationStatus.AUTHORIZED ||
-        authStatus === messaging.AuthorizationStatus.PROVISIONAL;
+      await messaging().requestPermission();
+      const granted = await this.hasNotificationPermission();
       Logger.info(
         `iOS notification permission: ${granted ? 'granted' : 'denied'}`,
         null,
@@ -79,8 +167,38 @@ class NotificationService {
     }
 
     // Android 13+ requires runtime permission (handled automatically by notifee on API 33+)
-    const notifeeStatus = await notifee.requestPermission();
-    return notifeeStatus.authorizationStatus >= 1; // 1 = AUTHORIZED
+    await notifee.requestPermission();
+    const granted = await this.hasNotificationPermission();
+
+    if (!granted) {
+      Logger.warn('Android notification permission denied', null, 'Notifications');
+    }
+
+    return granted;
+  }
+
+  async getReminderDeliveryHealth(): Promise<ReminderDeliveryHealth> {
+    const [notificationsEnabled, exactAlarmsEnabled] = await Promise.all([
+      this.hasNotificationPermission(),
+      this.canScheduleExactAlarms(),
+    ]);
+
+    return {
+      notificationsEnabled,
+      exactAlarmsEnabled,
+    };
+  }
+
+  async openNotificationSettings(channelId?: string): Promise<void> {
+    await notifee.openNotificationSettings(channelId);
+  }
+
+  async openExactAlarmSettings(): Promise<void> {
+    if (Platform.OS !== 'android') {
+      return;
+    }
+
+    await notifee.openAlarmPermissionSettings();
   }
 
   // ---------------------------------------------------------------------------
@@ -116,7 +234,7 @@ class NotificationService {
     if (Platform.OS !== 'android') return;
 
     await notifee.createChannel({
-      id: 'default',
+      id: DEFAULT_CHANNEL_ID,
       name: 'Default Channel',
       importance: AndroidImportance.HIGH,
       vibration: true,
@@ -124,7 +242,7 @@ class NotificationService {
     });
 
     await notifee.createChannel({
-      id: 'vocabulary-reminders',
+      id: VOCABULARY_REMINDER_CHANNEL_ID,
       name: 'Vocabulary Reminders',
       importance: AndroidImportance.HIGH,
       vibration: true,
@@ -137,11 +255,12 @@ class NotificationService {
   // ---------------------------------------------------------------------------
   async displayNotification(payload: NotificationPayload): Promise<void> {
     await notifee.displayNotification({
+      id: payload.id,
       title: payload.title,
       body: payload.body,
       data: payload.data,
       android: {
-        channelId: 'default',
+        channelId: payload.channelId ?? DEFAULT_CHANNEL_ID,
         smallIcon: 'ic_launcher',
         pressAction: { id: 'default' },
         importance: AndroidImportance.HIGH,
@@ -177,7 +296,7 @@ class NotificationService {
     notifee.onForegroundEvent(({ type, detail }) => {
       if (type === EventType.PRESS) {
         Logger.info('Notification pressed', detail.notification?.id, 'Notifications');
-        // Navigate to the relevant screen based on detail.notification.data
+        this.handleNotificationNavigation(detail.notification?.data as Record<string, string>);
       }
     });
   }
@@ -190,6 +309,8 @@ class NotificationService {
       if (type === EventType.PRESS) {
         Logger.info('Background notification pressed', detail.notification?.id, 'Notifications');
         const notificationId = detail.notification?.id;
+
+        this.handleNotificationNavigation(detail.notification?.data as Record<string, string>);
 
         if (notificationId) {
           await notifee.cancelNotification(notificationId);
@@ -211,7 +332,7 @@ class NotificationService {
             remoteMessage.messageId,
             'Notifications',
           );
-          // Navigate based on remoteMessage.data once navigator is ready
+          this.handleNotificationNavigation(remoteMessage.data as Record<string, string>);
         }
       });
 
@@ -221,6 +342,9 @@ class NotificationService {
           'App opened from quit state via notifee',
           initialNotification.notification.id,
           'Notifications',
+        );
+        this.handleNotificationNavigation(
+          initialNotification.notification.data as Record<string, string>,
         );
       }
     });
@@ -238,32 +362,60 @@ class NotificationService {
   }
 
   async syncReviewReminders(reminders: ScheduledReviewReminder[]): Promise<void> {
-    const managedIds = (await notifee.getTriggerNotificationIds()).filter(id =>
-      id.startsWith('review-reminder-'),
-    );
+    const notificationsEnabled = await this.hasNotificationPermission();
+    const managedIds = await this.getManagedReminderIds();
 
     if (managedIds.length > 0) {
       await notifee.cancelTriggerNotifications(managedIds);
     }
 
+    if (!notificationsEnabled) {
+      Logger.warn(
+        'Skipping review reminder sync because notifications are disabled',
+        null,
+        'Notifications',
+      );
+      return;
+    }
+
+    const now = Date.now();
+    const displayedReminderIds = await this.getDisplayedReminderIds();
+    const dueReminders = reminders.filter(
+      reminder => new Date(reminder.nextReviewAt).getTime() <= now,
+    );
     const upcomingReminders = reminders
-      .filter(reminder => new Date(reminder.nextReviewAt).getTime() > Date.now())
-      .slice(0, 32);
+      .filter(reminder => new Date(reminder.nextReviewAt).getTime() > now)
+      .slice(0, MAX_TRIGGER_REMINDERS);
+
+    const exactAlarmsEnabled = await this.canScheduleExactAlarms();
+
+    if (Platform.OS === 'android' && !exactAlarmsEnabled && upcomingReminders.length > 0) {
+      Logger.warn(
+        'Exact alarm permission is disabled; reminder timing may be delayed by the OS',
+        null,
+        'Notifications',
+      );
+    }
+
+    const remindersToDisplay = dueReminders.filter(
+      reminder => !displayedReminderIds.has(this.buildReviewReminderId(reminder.reviewId)),
+    );
+
+    if (remindersToDisplay.length > 0) {
+      await Promise.all(
+        remindersToDisplay.map(reminder =>
+          this.displayNotification(this.buildReviewReminderPayload(reminder)),
+        ),
+      );
+    }
 
     await Promise.all(
       upcomingReminders.map(reminder =>
         notifee.createTriggerNotification(
           {
-            id: `review-reminder-${reminder.reviewId}`,
-            title: 'Vocabulary reminder',
-            body: `Review "${reminder.word}" before you forget it.`,
-            data: {
-              vocabularyId: reminder.vocabularyId,
-              reviewId: reminder.reviewId,
-              type: 'vocabulary-review',
-            },
+            ...this.buildReviewReminderPayload(reminder),
             android: {
-              channelId: 'vocabulary-reminders',
+              channelId: VOCABULARY_REMINDER_CHANNEL_ID,
               pressAction: { id: 'default' },
               importance: AndroidImportance.HIGH,
               smallIcon: 'ic_launcher',
@@ -276,7 +428,7 @@ class NotificationService {
             type: TriggerType.TIMESTAMP,
             timestamp: new Date(reminder.nextReviewAt).getTime(),
             alarmManager:
-              Platform.OS === 'android'
+              Platform.OS === 'android' && exactAlarmsEnabled
                 ? { type: AlarmType.SET_EXACT_AND_ALLOW_WHILE_IDLE }
                 : undefined,
           },

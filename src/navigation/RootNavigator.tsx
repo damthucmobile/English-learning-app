@@ -1,11 +1,11 @@
-import React, { useRef } from 'react';
+import React, { useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
-import type { NavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ROOT_ROUTES } from '@constants/routes';
 import { useAppSelector } from '@hooks/useAppSelector';
 import { AuthNavigator } from './AuthNavigator';
 import { AppNavigator } from './AppNavigator';
+import { flushPendingAppNavigation, rootNavigationRef } from './navigationService';
 import type { RootStackParamList } from './types';
 import SplashScreen from '@features/splash/screens/SplashScreen';
 
@@ -24,10 +24,18 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
  */
 export const RootNavigator = () => {
   const isAuthenticated = useAppSelector(state => state.auth.isAuthenticated);
-  const navigationRef = useRef<NavigationContainerRef<RootStackParamList>>(null);
+
+  useEffect(() => {
+    flushPendingAppNavigation(isAuthenticated);
+  }, [isAuthenticated]);
 
   return (
-    <NavigationContainer ref={navigationRef}>
+    <NavigationContainer
+      ref={rootNavigationRef}
+      onReady={() => {
+        flushPendingAppNavigation(isAuthenticated);
+      }}
+    >
       <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
         {/* Splash is always the first screen — it handles the initial routing logic */}
         <Stack.Screen name={ROOT_ROUTES.SPLASH} component={SplashScreen} />

@@ -1,14 +1,24 @@
-import React, { memo } from 'react';
-import { View, StyleSheet, TouchableOpacity, type TextStyle, type ViewStyle } from 'react-native';
+import React, { memo, useEffect, useState } from 'react';
+import {
+  AppState,
+  Platform,
+  View,
+  StyleSheet,
+  TouchableOpacity,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
 import { useTheme } from '@hooks/useTheme';
 import { useAppDispatch } from '@hooks/useAppDispatch';
 import { useAppSelector } from '@hooks/useAppSelector';
 import { AppText } from '@components/Text';
 import { Button } from '@components/Button';
-import { Screen } from '@src/components';
+import { Screen, useToast } from '@src/components';
 import { logoutAsync } from '@store/slices/authSlice';
 import { useI18n } from '@src/i18n';
+import { notificationService, type ReminderDeliveryHealth } from '@services/notification';
 import { useThemeStore } from '@zustand/themeStore';
+import { Logger } from '@utils/logger';
 import { scale, verticalScale } from '@utils/scale';
 
 interface PreferenceRowProps {
@@ -85,6 +95,17 @@ const ProfileScreen = memo(() => {
   const dispatch = useAppDispatch();
   const user = useAppSelector(state => state.auth.user);
   const { colorScheme, setColorScheme } = useThemeStore();
+  const { showToast } = useToast();
+  const [reminderHealth, setReminderHealth] = useState<ReminderDeliveryHealth | null>(null);
+
+  const loadReminderHealth = async (): Promise<void> => {
+    try {
+      const health = await notificationService.getReminderDeliveryHealth();
+      setReminderHealth(health);
+    } catch (error) {
+      Logger.error('Failed to load reminder delivery health', error, 'Profile');
+    }
+  };
 
   const handleLogout = () => {
     dispatch(logoutAsync());
@@ -99,6 +120,67 @@ const ProfileScreen = memo(() => {
     setLanguage(language === 'vi' ? 'en' : 'vi');
   };
 
+  useEffect(() => {
+    let mounted = true;
+
+    const syncReminderHealth = async () => {
+      if (!mounted) {
+        return;
+      }
+
+      await loadReminderHealth();
+    };
+
+    syncReminderHealth().catch(error => {
+      Logger.error('Reminder health bootstrap failed', error, 'Profile');
+    });
+
+    const appStateSubscription = AppState.addEventListener('change', nextAppState => {
+      if (nextAppState !== 'active') {
+        return;
+      }
+
+      syncReminderHealth().catch(error => {
+        Logger.error('Reminder health refresh failed', error, 'Profile');
+      });
+    });
+
+    return () => {
+      mounted = false;
+      appStateSubscription.remove();
+    };
+  }, []);
+
+  const handleSettingsError = (error: unknown) => {
+    Logger.error('Failed to open reminder settings', error, 'Profile');
+    showToast({
+      tone: 'warning',
+      title: t('notification_settingsErrorTitle'),
+      message: t('notification_settingsErrorMessage'),
+    });
+  };
+
+  const openReminderSettings = async (openSettings: () => Promise<void>): Promise<void> => {
+    try {
+      await openSettings();
+      await loadReminderHealth();
+    } catch (error) {
+      handleSettingsError(error);
+    }
+  };
+
+  const openNotificationSettings = () => {
+    openReminderSettings(() => notificationService.openNotificationSettings()).catch(error => {
+      Logger.error('Opening notification settings flow failed', error, 'Profile');
+    });
+  };
+
+  const openExactAlarmSettings = () => {
+    openReminderSettings(() => notificationService.openExactAlarmSettings()).catch(error => {
+      Logger.error('Opening exact alarm settings flow failed', error, 'Profile');
+    });
+  };
+
   const displayName = user?.name ?? t('profile_guest');
   const displayEmail = user?.email ?? 'guest@basern.app';
   const initialsSource = user?.name?.trim() || user?.email?.trim() || t('profile_guest');
@@ -109,6 +191,42 @@ const ProfileScreen = memo(() => {
     .join('');
   const themeLabel = getThemeLabel(colorScheme);
   const languageLabel = getLanguageLabel(language);
+  const notificationsStatus =
+    reminderHealth === null
+      ? t('profile_notificationChecking')
+      : reminderHealth.notificationsEnabled
+        ? t('profile_notificationEnabled')
+        : t('profile_notificationDisabled');
+  const exactAlarmStatus =
+    reminderHealth === null
+      ? t('profile_notificationChecking')
+      : reminderHealth.exactAlarmsEnabled
+        ? t('profile_notificationEnabled')
+        : t('profile_notificationDisabled');
+  const notificationPermissionDescription =
+    reminderHealth === null
+      ? t('profile_notificationPermissionDescriptionChecking')
+      : reminderHealth.notificationsEnabled
+        ? t('profile_notificationPermissionDescriptionEnabled')
+        : t('profile_notificationPermissionDescriptionDisabled');
+  const exactAlarmDescription =
+    reminderHealth === null
+      ? t('profile_notificationExactAlarmDescriptionChecking')
+      : reminderHealth.exactAlarmsEnabled
+        ? t('profile_notificationExactAlarmDescriptionEnabled')
+        : t('profile_notificationExactAlarmDescriptionDisabled');
+  const notificationAccentColor =
+    reminderHealth === null
+      ? colors.info
+      : reminderHealth.notificationsEnabled
+        ? colors.success
+        : colors.warning;
+  const exactAlarmAccentColor =
+    reminderHealth === null
+      ? colors.info
+      : reminderHealth.exactAlarmsEnabled
+        ? colors.success
+        : colors.warning;
 
   return (
     <Screen
@@ -212,6 +330,47 @@ const ProfileScreen = memo(() => {
             accentColor={colors.info}
             actionLabel={t('profile_switchAction')}
           />
+        </View>
+      </View>
+
+      <View
+        style={[
+          styles.card,
+          {
+            backgroundColor: colors.surface,
+            borderRadius: borderRadius['2xl'],
+            borderColor: colors.border,
+            padding: spacing[5],
+            marginTop: spacing[5],
+            ...shadows.md,
+          },
+        ]}
+      >
+        <AppText variant="h6" color={colors.textPrimary}>
+          {t('profile_notificationsSection')}
+        </AppText>
+        <AppText variant="bodySm" color={colors.textSecondary} style={styles.sectionDescription}>
+          {t('profile_notificationsHint')}
+        </AppText>
+        <View style={{ gap: spacing[4] }}>
+          <PreferenceRow
+            title={t('profile_notificationPermission')}
+            description={notificationPermissionDescription}
+            value={notificationsStatus}
+            onPress={openNotificationSettings}
+            accentColor={notificationAccentColor}
+            actionLabel={t('profile_manageAction')}
+          />
+          {Platform.OS === 'android' ? (
+            <PreferenceRow
+              title={t('profile_notificationExactAlarm')}
+              description={exactAlarmDescription}
+              value={exactAlarmStatus}
+              onPress={openExactAlarmSettings}
+              accentColor={exactAlarmAccentColor}
+              actionLabel={t('profile_manageAction')}
+            />
+          ) : null}
         </View>
       </View>
 

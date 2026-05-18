@@ -11,6 +11,16 @@ export const vi = {
   common_close: 'Đóng',
   common_add: 'Thêm',
   common_more: 'Thêm tùy chọn',
+  notification_openSettings: 'Mở cài đặt',
+  notification_permissionTitle: 'Bật thông báo nhắc học',
+  notification_permissionMessage:
+    'Ứng dụng đang có lịch ôn tập nhưng quyền thông báo đang bị tắt. Hãy bật thông báo để khi đến giờ học, nhắc nhở có thể hiện trên màn hình thông báo hoặc màn hình khóa.',
+  notification_exactAlarmTitle: 'Cho phép báo đúng giờ',
+  notification_exactAlarmMessage:
+    'Android đang chặn exact alarm nên nhắc học có thể đến muộn. Hãy cho phép báo đúng giờ để lịch ôn tập hiển thị sát thời điểm đã lên lịch.',
+  notification_settingsErrorTitle: 'Không thể mở cài đặt',
+  notification_settingsErrorMessage:
+    'Thiết bị không mở được trang cài đặt thông báo lúc này. Hãy thử mở phần cài đặt ứng dụng thủ công.',
 
   tab_home: 'Trang chủ',
   tab_homeAccessibility: 'Tab trang chủ',
@@ -123,6 +133,27 @@ export const vi = {
   profile_snapshotLanguageTitle: 'Ngôn ngữ app',
   profile_snapshotThemeTitle: 'Chế độ giao diện',
   profile_snapshotStatusTitle: 'Trạng thái',
+  profile_notificationsSection: 'Nhắc học',
+  profile_notificationsHint:
+    'Kiểm tra nhanh xem quyền thông báo và quyền báo đúng giờ có đang cho phép lịch ôn tập hoạt động ổn định hay không.',
+  profile_notificationPermission: 'Thông báo ứng dụng',
+  profile_notificationPermissionDescriptionEnabled:
+    'Thông báo đang bật. Nhắc học có thể hiện trên màn hình thông báo hoặc màn hình khóa khi đến hạn.',
+  profile_notificationPermissionDescriptionDisabled:
+    'Thông báo đang tắt. Nhắc học sẽ không hiện đúng cách cho đến khi bạn bật lại quyền này.',
+  profile_notificationPermissionDescriptionChecking:
+    'Ứng dụng đang kiểm tra quyền thông báo hiện tại cho lịch ôn tập.',
+  profile_notificationExactAlarm: 'Báo đúng giờ',
+  profile_notificationExactAlarmDescriptionEnabled:
+    'Báo đúng giờ đang bật. Android có thể kích hoạt nhắc học sát thời điểm đã lên lịch.',
+  profile_notificationExactAlarmDescriptionDisabled:
+    'Báo đúng giờ đang tắt. Nhắc học vẫn có thể đến nhưng dễ bị trễ khi thiết bị đang nghỉ.',
+  profile_notificationExactAlarmDescriptionChecking:
+    'Ứng dụng đang kiểm tra quyền báo đúng giờ của Android.',
+  profile_notificationEnabled: 'Đã bật',
+  profile_notificationDisabled: 'Đang tắt',
+  profile_notificationChecking: 'Đang kiểm tra',
+  profile_manageAction: 'Quản lý',
   profile_accountSection: 'Tài khoản',
   profile_accountHint: 'Bạn có thể đăng xuất an toàn bất cứ lúc nào trên thiết bị này.',
   profile_signOut: 'Đăng xuất',
