@@ -27,6 +27,14 @@ export type AuthStackParamList = {
 export type AppStackParamList = {
   [APP_ROUTES.TABS]: NavigatorScreenParams<TabParamList>;
   [APP_ROUTES.VOCABULARY_HOME]: undefined;
+  [APP_ROUTES.IPA_TRAINER]: { selectedUnitId?: string } | undefined;
+  [APP_ROUTES.GRAMMAR_CORRECTION]: undefined;
+  [APP_ROUTES.SPEAKING_PRACTICE]:
+    | { selectedScenarioId?: string; selectedPhrase?: string }
+    | undefined;
+  [APP_ROUTES.SPEAKING_REVIEW]: { reviewPhraseId: string };
+  [APP_ROUTES.SUBTITLE_BILINGUAL]: { mediaId?: string; selectedSubtitleId?: string } | undefined;
+  [APP_ROUTES.SUBTITLE_REVIEW]: { savedSentenceId: string };
   [APP_ROUTES.VOCABULARY_DETAIL]: { vocabularyId: string };
   [APP_ROUTES.SETTINGS]: undefined;
   [APP_ROUTES.NOTIFICATIONS]: undefined;

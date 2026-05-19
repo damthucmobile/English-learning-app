@@ -15,20 +15,16 @@ import { APP_ROUTES } from '@constants/routes';
 import { useTheme } from '@hooks/useTheme';
 import { useI18n } from '@src/i18n';
 import type { AppStackParamList } from '@src/navigation/types';
-import { vocabularyRepository } from '@features/vocabulary';
-import type { ReviewQueueItem, VocabularyDashboardData } from '@features/vocabulary/types';
+import { reviewRepository } from '@features/review';
+import type { ReviewDashboardData, ReviewItem } from '@features/review';
 import { scale, verticalScale } from '@utils/scale';
 
-const EMPTY_DASHBOARD: VocabularyDashboardData = {
-  topics: [],
-  vocabulary: [],
-  dueReviews: [],
+const EMPTY_DASHBOARD: ReviewDashboardData = {
+  dueItems: [],
   stats: {
-    totalSaved: 0,
+    totalItems: 0,
     dueToday: 0,
-    mastered: 0,
-    masteryPercent: 0,
-    totalTopics: 0,
+    bestStreak: 0,
   },
 };
 
@@ -71,13 +67,13 @@ const ReviewCenterScreen = memo(() => {
   const { colors, borderRadius, spacing, shadows } = useTheme();
   const { language, locale, t } = useI18n();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
-  const [dashboard, setDashboard] = useState<VocabularyDashboardData>(EMPTY_DASHBOARD);
+  const [dashboard, setDashboard] = useState<ReviewDashboardData>(EMPTY_DASHBOARD);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadDashboard = useCallback(async () => {
     try {
-      const data = await vocabularyRepository.getDashboardData(language);
+      const data = await reviewRepository.getDashboardData(language);
       setDashboard(data);
       setError(null);
     } catch (loadError) {
@@ -101,29 +97,48 @@ const ReviewCenterScreen = memo(() => {
     setIsRefreshing(false);
   }, [loadDashboard]);
 
-  const dueReviews = useMemo(() => dashboard.dueReviews.slice(0, 5), [dashboard.dueReviews]);
-  const bestReviewStreak = useMemo(
-    () => dashboard.dueReviews.reduce((max, item) => Math.max(max, item.review.streak), 0),
-    [dashboard.dueReviews],
-  );
+  const dueReviews = useMemo(() => dashboard.dueItems.slice(0, 5), [dashboard.dueItems]);
   const nextReview = dueReviews[0];
 
   const openReviewItem = useCallback(
-    (item: ReviewQueueItem) => {
-      navigation.navigate(APP_ROUTES.VOCABULARY_DETAIL, {
-        vocabularyId: item.vocabulary.id,
-      });
+    (item: ReviewItem) => {
+      if (item.sourceType === 'vocabulary') {
+        navigation.navigate(APP_ROUTES.VOCABULARY_DETAIL, {
+          vocabularyId: item.sourceId,
+        });
+        return;
+      }
+
+      if (item.sourceType === 'ipa') {
+        navigation.navigate(APP_ROUTES.IPA_TRAINER, {
+          selectedUnitId: item.sourceId,
+        });
+        return;
+      }
+
+      if (item.sourceType === 'subtitle') {
+        navigation.navigate(APP_ROUTES.SUBTITLE_REVIEW, {
+          savedSentenceId: item.sourceId,
+        });
+        return;
+      }
+
+      if (item.sourceType === 'speaking') {
+        navigation.navigate(APP_ROUTES.SPEAKING_REVIEW, {
+          reviewPhraseId: item.sourceId,
+        });
+      }
     },
     [navigation],
   );
 
   const formatReviewDate = useCallback(
-    (item: ReviewQueueItem) => {
-      if (!item.review.nextReviewAt) {
+    (item: ReviewItem) => {
+      if (!item.dueAt) {
         return t('review_now');
       }
 
-      return new Date(item.review.nextReviewAt).toLocaleDateString(locale);
+      return new Date(item.dueAt).toLocaleDateString(locale);
     },
     [locale, t],
   );
@@ -206,13 +221,13 @@ const ReviewCenterScreen = memo(() => {
         />
         <MetricCard
           title={t('review_savedCardsLabel')}
-          value={String(dashboard.stats.totalSaved)}
+          value={String(dashboard.stats.totalItems)}
           icon="albums-outline"
           tone={colors.primary}
         />
         <MetricCard
           title={t('review_streakLabel')}
-          value={String(bestReviewStreak)}
+          value={String(dashboard.stats.bestStreak)}
           icon="flame-outline"
           tone={colors.info}
         />
@@ -227,9 +242,9 @@ const ReviewCenterScreen = memo(() => {
         </View>
 
         {dueReviews.length > 0 ? (
-          dueReviews.map(item => (
+          dueReviews.map((item: ReviewItem) => (
             <TouchableOpacity
-              key={item.review.id}
+              key={item.id}
               activeOpacity={0.88}
               onPress={() => openReviewItem(item)}
               style={[
@@ -244,20 +259,23 @@ const ReviewCenterScreen = memo(() => {
             >
               <View style={styles.reviewCardTopRow}>
                 <AppText variant="h6" color={colors.textPrimary}>
-                  {item.vocabulary.word}
+                  {item.title}
                 </AppText>
                 <View style={[styles.reviewStagePill, { backgroundColor: colors.primaryLight }]}>
                   <AppText variant="labelSm" color={colors.primary}>
-                    {t(`vocabulary_stage_${item.review.stage}`)}
+                    {t(`vocabulary_stage_${item.stage}` as const)}
                   </AppText>
                 </View>
               </View>
+              <AppText variant="labelSm" color={colors.textSecondary}>
+                {t(`review_source_${item.sourceType}` as const)}
+              </AppText>
               <AppText
                 variant="bodySm"
                 color={colors.textSecondary}
                 style={styles.reviewCardSubtitle}
               >
-                {item.vocabulary.meanings[0]}
+                {item.subtitle}
               </AppText>
               <AppText variant="caption" color={colors.textSecondary} style={styles.reviewCardMeta}>
                 {t('review_dueMeta', { date: formatReviewDate(item) })}

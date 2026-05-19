@@ -131,37 +131,37 @@ const LearnHubScreen = memo(() => {
             title={t('learn_moduleIpaTitle')}
             description={t('learn_moduleIpaDescription')}
             icon="ear-outline"
-            badge={t('learn_comingSoon')}
+            badge={t('learn_availableNow')}
             accentColor={colors.info}
             backgroundColor={colors.infoLight}
-            disabled
+            onPress={() => navigation.navigate(APP_ROUTES.IPA_TRAINER)}
           />
           <ModuleCard
             title={t('learn_moduleGrammarTitle')}
             description={t('learn_moduleGrammarDescription')}
             icon="create-outline"
-            badge={t('learn_comingSoon')}
+            badge={t('learn_availableNow')}
             accentColor={colors.warning}
             backgroundColor={colors.warningLight}
-            disabled
+            onPress={() => navigation.navigate(APP_ROUTES.GRAMMAR_CORRECTION)}
           />
           <ModuleCard
             title={t('learn_moduleSpeakingTitle')}
             description={t('learn_moduleSpeakingDescription')}
             icon="chatbubbles-outline"
-            badge={t('learn_comingSoon')}
+            badge={t('learn_availableNow')}
             accentColor={colors.success}
             backgroundColor={colors.successLight}
-            disabled
+            onPress={() => navigation.navigate(APP_ROUTES.SPEAKING_PRACTICE)}
           />
           <ModuleCard
             title={t('learn_moduleSubtitleTitle')}
             description={t('learn_moduleSubtitleDescription')}
             icon="play-circle-outline"
-            badge={t('learn_comingSoon')}
+            badge={t('learn_availableNow')}
             accentColor={colors.primary}
             backgroundColor={colors.surfaceSecondary}
-            disabled
+            onPress={() => navigation.navigate(APP_ROUTES.SUBTITLE_BILINGUAL)}
           />
         </View>
       </View>
