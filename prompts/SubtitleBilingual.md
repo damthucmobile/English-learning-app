@@ -10,6 +10,14 @@ Xay dung module hoc tieng Anh qua video subtitle song ngu. Module nay giup user:
 - loop tung cau de shadowing
 - xem giai thich cau truc va keyword
 
+Trang thai hien tai cua repo:
+
+- da co local-first media library + subtitle repository
+- da co current sentence resolver theo `elapsedMs`
+- da co save sentence + review mapping vao review center
+- da co dedicated review screen cho subtitle item
+- da co player MVP, nhung dang can nang tu audio-backed len video-backed
+
 ---
 
 ## Core Screens
@@ -59,7 +67,7 @@ type MediaItem = {
   id: string;
   title: string;
   thumbnailUri?: string;
-  videoUri: string;
+  mediaUri?: string;
   difficulty: 'beginner' | 'intermediate' | 'advanced';
   durationSeconds: number;
   tags: string[];
@@ -91,6 +99,7 @@ type SavedSentence = {
 ## Product Logic
 
 - user xem video va hoc theo subtitle tung cau
+- current sentence duoc resolve theo playhead thoi gian, khong chi do user chon tay
 - khi cham vao subtitle, mo bottom sheet chi tiet
 - user co the luu sentence vao bo suu tap
 - user co the luu vocabulary phat hien tu subtitle vao vocab system hien tai
@@ -124,6 +133,8 @@ Can tach ro:
 - `subtitleLearningService`
 - `savedSentenceRepository`
 
+Neu dung AI cho translation, keyword extraction, grammar note hoac sentence simplification, uu tien di qua backend dung chung `Firebase Functions + Gemini` de co the tai su dung cho nhieu module khac va giu API key o server side.
+
 ---
 
 ## Review Integration
@@ -144,13 +155,19 @@ Source type cho review item la `subtitle`.
 Lam truoc:
 
 - media library
-- bilingual subtitle player
+- bilingual subtitle player voi current sentence resolver
 - save sentence
-- save vocabulary tu subtitle
-- sentence detail bottom sheet
+- subtitle review screen voi action `done/snooze`
 - review mapping cho saved sentence
 
 Shadowing scoring co the them sau.
+
+Buoc tiep theo uu tien cao:
+
+- thay `react-native-sound-player` bang `react-native-video` cho subtitle player
+- render video inline trong player card va dong bo play/pause/seek voi subtitle timeline
+- tiep tuc giu kien truc local-first, khong dua subtitle state vao native wrapper
+- sau khi video-backed on dinh moi xet caption styling nang cao va fullscreen mode
 
 ---
 
@@ -161,3 +178,4 @@ Shadowing scoring co the them sau.
 - subtitle data phai co cache local
 - player va subtitle state tach ro khoi UI render tree neu can de tranh lag
 - test subtitle parser, current sentence resolver, saved sentence mapping
+- playback state cua video phai duoc quy ve mot control surface ro rang: `play`, `pause`, `seek`, `onProgress`, `onLoad`, `onEnd`

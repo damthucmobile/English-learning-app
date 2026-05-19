@@ -50,6 +50,13 @@ Cho user nhap cau/paragraph, duoc sua loi, giai thich ly do, rewrite theo nhieu 
 
 Cho user hoc qua video co subtitle song ngu, tra tu nhanh, luu cau, lap shadowing, tua theo tung cau.
 
+Trang thai hien tai:
+
+- da co media library local-first
+- da co current sentence resolver theo playback time
+- da co save sentence + subtitle review item rieng
+- player hien tai can duoc nang tu audio-backed sang video-backed bang `react-native-video`
+
 ### 5. Spaced Repetition
 
 Nang cap he thong review hien tai thanh trung tam hoc tap cua app, review khong chi tu vung ma ca IPA, grammar mistakes, speaking phrases, subtitle sentences.
@@ -112,12 +119,23 @@ AI can duoc to chuc thanh cac service ro rang, co the thay doi provider sau nay:
 - subtitle explanation/translation service
 - recommendation service cho review va learning path
 
+AI backend nen duoc dat sau mot lop dung chung de:
+
+- co the route qua `Firebase Functions + Gemini` neu du an o Blaze plan
+- hoac route qua `Gemini Developer API` truc tiep trong mobile neu du an dang o Spark plan
+- tai su dung duoc cho grammar, speaking, subtitle va cac AI feature khac
+- gom prompt, parser, validation va retry/fallback ve mot noi
+- cho phep doi provider sau nay ma UI/service client it thay doi
+
 Yeu cau implementation:
 
 - co adapter layer de doi provider AI sau nay
+- mobile app khong duoc de prompt rai rac trong UI; moi AI call phai di qua shared AI service layer
 - support fallback state khi network kem hoac AI fail
 - luu ket qua can thiet vao local database de user xem lai
 - khong de prompt nam rai rac trong UI components
+
+Neu du an dang o Firebase Spark plan va khong deploy duoc Functions, co the cho mobile app goi `Gemini Developer API` truc tiep bang key trong env cua app. Cach nay phai duoc xem la giai phap prototype/MVP, can rotate va restrict key can than.
 
 ---
 
@@ -180,6 +198,12 @@ UI/UX can tien den cap do product thuc su, lay cam hung tu mockup:
 
 - Subtitle Bilingual player MVP
 - lookup, save sentence, shadowing loop
+
+Phase 4.5 gan nhat:
+
+- doi subtitle playback tu audio-backed sang video-backed
+- giu review mapping va sentence resolver nhu hien tai
+- dong bo playhead video voi subtitle highlight va jump-to-sentence
 
 ### Phase 5
 
