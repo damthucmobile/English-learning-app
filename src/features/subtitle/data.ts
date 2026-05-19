@@ -5,17 +5,17 @@ export const MEDIA_ITEMS: MediaItem[] = [
     id: 'media-city-routine',
     title: 'City Morning Routine',
     difficulty: 'beginner',
-    durationSeconds: 8,
+    durationSeconds: 10,
     tags: ['daily-life', 'routine'],
-    mediaUri: 'https://samplelib.com/lib/preview/mp3/sample-6s.mp3',
+    mediaUri: 'https://samplelib.com/lib/preview/mp4/sample-10s.mp4',
   },
   {
     id: 'media-office-smalltalk',
     title: 'Office Small Talk',
     difficulty: 'intermediate',
-    durationSeconds: 9,
+    durationSeconds: 10,
     tags: ['work', 'small-talk'],
-    mediaUri: 'https://samplelib.com/lib/preview/mp3/sample-9s.mp3',
+    mediaUri: 'https://samplelib.com/lib/preview/mp4/sample-10s.mp4',
   },
 ];
 

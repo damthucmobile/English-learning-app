@@ -1,8 +1,9 @@
-import React, { memo, useEffect, useMemo, useState } from 'react';
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, TouchableOpacity, View, type TextStyle, type ViewStyle } from 'react-native';
-import SoundPlayer from 'react-native-sound-player';
 import { useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
+import Video from 'react-native-video';
+import type { OnLoadData, OnProgressData, VideoRef } from 'react-native-video';
 import { AppText, Button, Screen } from '@src/components';
 import { useTheme } from '@hooks/useTheme';
 import { useI18n } from '@src/i18n';
@@ -10,7 +11,6 @@ import type { AppStackParamList } from '@src/navigation/types';
 import { scale, verticalScale } from '@utils/scale';
 import { subtitleRepository } from '../repository/SubtitleRepository';
 import { clampPlaybackPosition, resolveCurrentSubtitle } from '../services/subtitlePlaybackService';
-import { subtitleMediaPlaybackService } from '../services/subtitleMediaPlaybackService';
 import type { MediaItem, MediaSubtitle, SavedSentenceWithContext } from '../types';
 
 const PLAYBACK_SPEEDS = [0.75, 1, 1.25] as const;
@@ -25,12 +25,15 @@ const SubtitleBilingualScreen = memo(() => {
   const { colors, borderRadius, spacing, shadows } = useTheme();
   const { t } = useI18n();
   const route = useRoute<RouteProp<AppStackParamList, 'SubtitleBilingual'>>();
+  const videoRef = useRef<VideoRef | null>(null);
+  const pendingSeekSecondsRef = useRef<number | null>(null);
   const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
   const [selectedMediaId, setSelectedMediaId] = useState(route.params?.mediaId ?? '');
   const [showTranslation, setShowTranslation] = useState(true);
   const [playbackSpeedIndex, setPlaybackSpeedIndex] = useState(1);
   const [savedSentences, setSavedSentences] = useState<SavedSentenceWithContext[]>([]);
   const [elapsedMs, setElapsedMs] = useState(0);
+  const [mediaDurationMs, setMediaDurationMs] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackError, setPlaybackError] = useState<string | null>(null);
 
@@ -48,9 +51,13 @@ const SubtitleBilingualScreen = memo(() => {
     const initialSubtitle =
       nextSubtitles.find(item => item.id === initialSubtitleId) ?? nextSubtitles[0];
 
-    setElapsedMs(initialSubtitle?.startMs ?? 0);
+    const nextElapsedMs = initialSubtitle?.startMs ?? 0;
+
+    pendingSeekSecondsRef.current = nextElapsedMs / 1000;
+    setElapsedMs(nextElapsedMs);
+    setMediaDurationMs(0);
     setIsPlaying(false);
-    subtitleMediaPlaybackService.stop();
+    setPlaybackError(null);
   }, [route.params?.selectedSubtitleId, selectedMediaId]);
 
   useEffect(() => {
@@ -75,7 +82,8 @@ const SubtitleBilingualScreen = memo(() => {
     [elapsedMs, subtitles],
   );
 
-  const mediaDurationMs = (selectedMedia?.durationSeconds ?? 0) * 1000;
+  const fallbackMediaDurationMs = (selectedMedia?.durationSeconds ?? 0) * 1000;
+  const resolvedMediaDurationMs = mediaDurationMs || fallbackMediaDurationMs;
 
   const currentSubtitleIndex = useMemo(
     () => subtitles.findIndex(item => item.id === selectedSubtitle?.id),
@@ -83,61 +91,23 @@ const SubtitleBilingualScreen = memo(() => {
   );
 
   const progressPercent = useMemo(() => {
-    if (mediaDurationMs <= 0) {
+    if (resolvedMediaDurationMs <= 0) {
       return 0;
     }
 
-    return Math.min(100, (elapsedMs / mediaDurationMs) * 100);
-  }, [elapsedMs, mediaDurationMs]);
-
-  useEffect(() => {
-    const finishedSubscription = SoundPlayer.addEventListener('FinishedPlaying', () => {
-      setIsPlaying(false);
-    });
-    const setupErrorSubscription = SoundPlayer.addEventListener('OnSetupError', () => {
-      setPlaybackError(t('subtitle_playbackError'));
-      setIsPlaying(false);
-    });
-
-    return () => {
-      finishedSubscription.remove();
-      setupErrorSubscription.remove();
-      subtitleMediaPlaybackService.stop();
-    };
-  }, [t]);
-
-  useEffect(() => {
-    if (!isPlaying || mediaDurationMs <= 0) {
-      return undefined;
-    }
-
-    const intervalId = setInterval(() => {
-      subtitleMediaPlaybackService
-        .getInfo()
-        .then(info => {
-          if (!info) {
-            return;
-          }
-
-          const nextElapsedMs = clampPlaybackPosition(mediaDurationMs, info.currentTime * 1000);
-          setElapsedMs(nextElapsedMs);
-
-          if (nextElapsedMs >= mediaDurationMs) {
-            setIsPlaying(false);
-          }
-        })
-        .catch(() => undefined);
-    }, 250);
-
-    return () => clearInterval(intervalId);
-  }, [isPlaying, mediaDurationMs]);
+    return Math.min(100, (elapsedMs / resolvedMediaDurationMs) * 100);
+  }, [elapsedMs, resolvedMediaDurationMs]);
 
   const handleSelectMedia = (mediaId: string) => {
     const nextSubtitles = subtitleRepository.getMediaSubtitles(mediaId);
+    const nextElapsedMs = nextSubtitles[0]?.startMs ?? 0;
+
+    pendingSeekSecondsRef.current = nextElapsedMs / 1000;
     setSelectedMediaId(mediaId);
-    setElapsedMs(nextSubtitles[0]?.startMs ?? 0);
+    setElapsedMs(nextElapsedMs);
+    setMediaDurationMs(0);
     setIsPlaying(false);
-    subtitleMediaPlaybackService.stop();
+    setPlaybackError(null);
   };
 
   const jumpToSubtitle = (subtitleId: string) => {
@@ -147,11 +117,38 @@ const SubtitleBilingualScreen = memo(() => {
       return;
     }
 
+    pendingSeekSecondsRef.current = targetSubtitle.startMs / 1000;
     setElapsedMs(targetSubtitle.startMs);
-    subtitleMediaPlaybackService.seek(targetSubtitle.startMs / 1000);
+    videoRef.current?.seek(targetSubtitle.startMs / 1000);
   };
 
-  const togglePlayback = async () => {
+  const handleVideoLoad = (data: OnLoadData) => {
+    const nextDurationMs = Math.round(data.duration * 1000);
+
+    setMediaDurationMs(nextDurationMs);
+
+    if (pendingSeekSecondsRef.current !== null) {
+      videoRef.current?.seek(pendingSeekSecondsRef.current);
+      setElapsedMs(clampPlaybackPosition(nextDurationMs, pendingSeekSecondsRef.current * 1000));
+      pendingSeekSecondsRef.current = null;
+    }
+  };
+
+  const handleVideoProgress = (data: OnProgressData) => {
+    const nextElapsedMs = clampPlaybackPosition(
+      resolvedMediaDurationMs || Math.round(data.currentTime * 1000),
+      data.currentTime * 1000,
+    );
+
+    setElapsedMs(nextElapsedMs);
+  };
+
+  const handleVideoEnd = () => {
+    setElapsedMs(resolvedMediaDurationMs);
+    setIsPlaying(false);
+  };
+
+  const togglePlayback = () => {
     if (!selectedMedia?.mediaUri) {
       setPlaybackError(t('subtitle_mediaUnavailable'));
       return;
@@ -159,31 +156,13 @@ const SubtitleBilingualScreen = memo(() => {
 
     setPlaybackError(null);
 
-    if (isPlaying) {
-      subtitleMediaPlaybackService.pause();
-      setIsPlaying(false);
-      return;
+    if (!isPlaying && elapsedMs >= resolvedMediaDurationMs && resolvedMediaDurationMs > 0) {
+      pendingSeekSecondsRef.current = 0;
+      videoRef.current?.seek(0);
+      setElapsedMs(0);
     }
 
-    const mediaInfo = await subtitleMediaPlaybackService.getInfo();
-
-    if (!mediaInfo || mediaInfo.duration <= 0) {
-      const didStart = await subtitleMediaPlaybackService.play(selectedMedia.mediaUri);
-
-      if (!didStart) {
-        setPlaybackError(t('subtitle_playbackError'));
-        return;
-      }
-
-      if (elapsedMs > 0) {
-        subtitleMediaPlaybackService.seek(elapsedMs / 1000);
-      }
-      setIsPlaying(true);
-      return;
-    }
-
-    subtitleMediaPlaybackService.resume();
-    setIsPlaying(true);
+    setIsPlaying(currentValue => !currentValue);
   };
 
   const handleChangeSubtitle = (direction: 'prev' | 'next') => {
@@ -324,7 +303,7 @@ const SubtitleBilingualScreen = memo(() => {
 
             <View style={styles.progressMetaRow}>
               <AppText variant="bodySm" color={colors.textSecondary}>
-                {`${Math.floor(elapsedMs / 1000)}s / ${selectedMedia.durationSeconds}s`}
+                {`${Math.floor(elapsedMs / 1000)}s / ${Math.floor(resolvedMediaDurationMs / 1000)}s`}
               </AppText>
               <AppText variant="bodySm" color={colors.textSecondary}>
                 {t('subtitle_currentSentenceLabel', {
@@ -333,6 +312,35 @@ const SubtitleBilingualScreen = memo(() => {
                 })}
               </AppText>
             </View>
+            {selectedMedia.mediaUri ? (
+              <View
+                style={[
+                  styles.videoFrame,
+                  {
+                    backgroundColor: colors.surfaceSecondary,
+                    borderRadius: borderRadius.xl,
+                  },
+                ]}
+              >
+                <Video
+                  key={selectedMedia.id}
+                  ref={videoRef}
+                  source={{ uri: selectedMedia.mediaUri }}
+                  paused={!isPlaying}
+                  rate={PLAYBACK_SPEEDS[playbackSpeedIndex]}
+                  resizeMode="cover"
+                  controls={false}
+                  onLoad={handleVideoLoad}
+                  onProgress={handleVideoProgress}
+                  onEnd={handleVideoEnd}
+                  onError={() => {
+                    setPlaybackError(t('subtitle_playbackError'));
+                    setIsPlaying(false);
+                  }}
+                  style={styles.videoPlayer}
+                />
+              </View>
+            ) : null}
 
             <View
               style={[
@@ -621,6 +629,15 @@ const styles = StyleSheet.create({
   speedPill: {
     paddingHorizontal: scale(12),
     paddingVertical: scale(8),
+  } as ViewStyle,
+  videoFrame: {
+    marginTop: scale(16),
+    overflow: 'hidden',
+    aspectRatio: 16 / 9,
+  } as ViewStyle,
+  videoPlayer: {
+    width: '100%',
+    height: '100%',
   } as ViewStyle,
   controlRow: {
     flexDirection: 'row',
