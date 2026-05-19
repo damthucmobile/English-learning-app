@@ -254,9 +254,17 @@ const HomeScreen = memo(() => {
     setIsRefreshing(false);
   }, [loadDashboard]);
 
-  const openVocabularyTab = useCallback(() => {
-    tabNavigation.navigate(TAB_ROUTES.VOCABULARY_TAB);
+  const openLearnTab = useCallback(() => {
+    tabNavigation.navigate(TAB_ROUTES.LEARN_TAB);
   }, [tabNavigation]);
+
+  const openReviewTab = useCallback(() => {
+    tabNavigation.navigate(TAB_ROUTES.REVIEW_TAB);
+  }, [tabNavigation]);
+
+  const openVocabularyLibrary = useCallback(() => {
+    stackNavigation.navigate(APP_ROUTES.VOCABULARY_HOME);
+  }, [stackNavigation]);
 
   const openVocabularyDetail = useCallback(
     (vocabularyId: string) => {
@@ -287,8 +295,6 @@ const HomeScreen = memo(() => {
     () => Math.max(0, Math.min(100, dashboard.stats.masteryPercent)),
     [dashboard.stats.masteryPercent],
   );
-  const masteryCircumference = 2 * Math.PI * 42;
-  const masteryStrokeOffset = masteryCircumference * (1 - masteryPercent / 100);
   const bestReviewStreak = useMemo(
     () => dashboard.dueReviews.reduce((max, item) => Math.max(max, item.review.streak), 0),
     [dashboard.dueReviews],
@@ -346,14 +352,20 @@ const HomeScreen = memo(() => {
           {t('home_title')}
         </AppText>
         <AppText variant="body" color={colors.textSecondary} style={styles.heroSubtitle}>
-          {t('home_summary', {
+          {t('home_superSummary', {
             dueToday: dashboard.stats.dueToday,
             mastered: dashboard.stats.mastered,
           })}
         </AppText>
 
         <View style={styles.heroActions}>
-          <Button label={t('home_openVocabulary')} onPress={openVocabularyTab} />
+          <Button label={t('home_exploreModules')} onPress={openLearnTab} />
+          <Button
+            label={t('home_startReview')}
+            onPress={openReviewTab}
+            variant="secondary"
+            style={styles.heroSecondaryAction}
+          />
         </View>
       </View>
 
@@ -372,10 +384,10 @@ const HomeScreen = memo(() => {
 
       <View style={styles.statsRow}>
         <StatCard
-          label={t('vocabulary_savedWords')}
-          value={String(dashboard.stats.totalSaved)}
+          label={t('home_dailyGoalLabel')}
+          value={String(Math.max(10, dashboard.stats.dueToday || 10))}
           tone={colors.primary}
-          icon="library-outline"
+          icon="flash-outline"
         />
         <StatCard
           label={t('vocabulary_dueToday')}
@@ -384,11 +396,49 @@ const HomeScreen = memo(() => {
           icon="time-outline"
         />
         <StatCard
-          label={t('home_coursesCount')}
-          value={String(dashboard.stats.totalTopics)}
+          label={t('vocabulary_savedWords')}
+          value={String(dashboard.stats.totalSaved)}
           tone={colors.info}
-          icon="layers-outline"
+          icon="library-outline"
         />
+      </View>
+
+      <View style={styles.sectionBlock}>
+        <View
+          style={[
+            styles.sectionFrame,
+            {
+              backgroundColor: colors.surface,
+              borderRadius: borderRadius['2xl'],
+              borderColor: colors.border,
+              padding: spacing[5],
+            },
+          ]}
+        >
+          <View style={styles.sectionHeaderInline}>
+            <View style={styles.sectionHeaderContent}>
+              <AppText variant="h6">{t('home_continueLearningTitle')}</AppText>
+              <AppText variant="bodySm" color={colors.textSecondary} style={styles.sectionHint}>
+                {t('home_continueLearningHint')}
+              </AppText>
+            </View>
+          </View>
+
+          <View style={styles.quickActionsRow}>
+            <Button
+              label={t('home_openLearn')}
+              onPress={openLearnTab}
+              variant="primary"
+              style={styles.quickActionButton}
+            />
+            <Button
+              label={t('home_openReview')}
+              onPress={openReviewTab}
+              variant="outline"
+              style={styles.quickActionButton}
+            />
+          </View>
+        </View>
       </View>
 
       <View style={styles.dashboardHighlights}>
@@ -527,7 +577,7 @@ const HomeScreen = memo(() => {
           </View>
           <TouchableOpacity
             activeOpacity={0.85}
-            onPress={openVocabularyTab}
+            onPress={openReviewTab}
             style={[
               styles.sectionAction,
               { backgroundColor: colors.primaryLight, borderRadius: borderRadius.full },
@@ -576,7 +626,7 @@ const HomeScreen = memo(() => {
           </View>
           <TouchableOpacity
             activeOpacity={0.85}
-            onPress={openVocabularyTab}
+            onPress={openVocabularyLibrary}
             style={[
               styles.sectionAction,
               { backgroundColor: colors.primaryLight, borderRadius: borderRadius.full },
@@ -650,11 +700,6 @@ const styles = StyleSheet.create({
     bottom: -scale(48),
     opacity: 0.7,
   } as ViewStyle,
-  heroEyebrow: {
-    textTransform: 'uppercase',
-    letterSpacing: 1.2,
-    marginBottom: scale(10),
-  } as TextStyle,
   heroTitle: {
     maxWidth: '80%',
   } as TextStyle,
@@ -664,7 +709,12 @@ const styles = StyleSheet.create({
   } as TextStyle,
   heroActions: {
     marginTop: scale(22),
-    alignSelf: 'flex-start',
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    gap: scale(12),
+  } as ViewStyle,
+  heroSecondaryAction: {
+    flex: 1,
   } as ViewStyle,
   banner: {
     marginTop: verticalScale(16),
@@ -781,10 +831,20 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   } as ViewStyle,
+  sectionHint: {
+    marginTop: scale(6),
+  } as TextStyle,
   sectionAction: {
     paddingHorizontal: scale(12),
     paddingVertical: scale(8),
     alignSelf: 'flex-start',
+  } as ViewStyle,
+  quickActionsRow: {
+    flexDirection: 'row',
+    gap: scale(12),
+  } as ViewStyle,
+  quickActionButton: {
+    flex: 1,
   } as ViewStyle,
   topicGrid: {
     gap: scale(12),

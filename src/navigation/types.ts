@@ -26,6 +26,7 @@ export type AuthStackParamList = {
 // ---------------------------------------------------------------------------
 export type AppStackParamList = {
   [APP_ROUTES.TABS]: NavigatorScreenParams<TabParamList>;
+  [APP_ROUTES.VOCABULARY_HOME]: undefined;
   [APP_ROUTES.VOCABULARY_DETAIL]: { vocabularyId: string };
   [APP_ROUTES.SETTINGS]: undefined;
   [APP_ROUTES.NOTIFICATIONS]: undefined;
@@ -36,7 +37,8 @@ export type AppStackParamList = {
 // ---------------------------------------------------------------------------
 export type TabParamList = {
   [TAB_ROUTES.HOME_TAB]: undefined;
-  [TAB_ROUTES.VOCABULARY_TAB]: undefined;
+  [TAB_ROUTES.LEARN_TAB]: undefined;
+  [TAB_ROUTES.REVIEW_TAB]: undefined;
   [TAB_ROUTES.PROFILE_TAB]: undefined;
 };
 

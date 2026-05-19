@@ -26,8 +26,10 @@ export const en = {
 
   tab_home: 'Home',
   tab_homeAccessibility: 'Home tab',
-  tab_vocabulary: 'Vocabulary',
-  tab_vocabularyAccessibility: 'Vocabulary tab',
+  tab_learn: 'Learn',
+  tab_learnAccessibility: 'Learn tab',
+  tab_review: 'Review',
+  tab_reviewAccessibility: 'Review tab',
   tab_profile: 'Profile',
   tab_profileAccessibility: 'Profile tab',
 
@@ -36,7 +38,17 @@ export const en = {
   home_subtitle:
     'Get a quick view of active topics, upcoming review items, and recently saved vocabulary so the next study step is obvious.',
   home_summary: '{dueToday} items due, {mastered} words mastered.',
+  home_superSummary:
+    '{dueToday} items are ready to review and {mastered} words are already stable. Jump back in through Learn or clear reviews now.',
   home_openVocabulary: 'Open vocabulary',
+  home_exploreModules: 'Explore modules',
+  home_startReview: 'Start review',
+  home_dailyGoalLabel: 'Daily goal',
+  home_continueLearningTitle: 'Continue learning',
+  home_continueLearningHint:
+    'Jump into the new learning hub or clear the review queue without hunting through the app.',
+  home_openLearn: 'Open Learn',
+  home_openReview: 'Open Review',
   home_masteryEyebrow: 'Overall progress',
   home_masteryTitle: 'Mastery progress',
   home_masteryHint: 'You have moved {mastered}/{total} saved words into the stable mastered group.',
@@ -64,6 +76,44 @@ export const en = {
   home_viewAll: 'View all',
   home_reviewNow: 'today',
   home_errorLoad: 'Unable to load the overview right now.',
+
+  learn_title: 'Learning hub',
+  learn_subtitle:
+    'This is the new entry point for every study mode. Vocabulary is ready now, and the next modules are staged behind it.',
+  learn_openVocabulary: 'Open vocabulary library',
+  learn_modulesTitle: 'Learning modules',
+  learn_modulesHint: 'Build a daily routine across the new product pillars from one place.',
+  learn_moduleVocabularyTitle: 'Vocabulary',
+  learn_moduleVocabularyDescription:
+    'Look up new words, save them fast, and keep the review queue moving.',
+  learn_moduleIpaTitle: 'IPA trainer',
+  learn_moduleIpaDescription: 'Study target sounds, minimal pairs, and pronunciation weak spots.',
+  learn_moduleGrammarTitle: 'Grammar correction',
+  learn_moduleGrammarDescription:
+    'Fix sentences, understand the rule, and send frequent mistakes into review.',
+  learn_moduleSpeakingTitle: 'AI speaking partner',
+  learn_moduleSpeakingDescription:
+    'Practice voice-first conversations and get structured feedback after each session.',
+  learn_moduleSubtitleTitle: 'Subtitle bilingual',
+  learn_moduleSubtitleDescription:
+    'Learn from media, save useful sentences, and revisit them later in review.',
+  learn_availableNow: 'Available now',
+  learn_comingSoon: 'Coming soon',
+
+  review_title: 'Review center',
+  review_subtitle:
+    '{dueToday} items are currently due. Start a short session now and keep the streak alive.',
+  review_startSession: 'Start review',
+  review_openLibrary: 'Open library',
+  review_dueTodayLabel: 'Due today',
+  review_savedCardsLabel: 'Saved cards',
+  review_streakLabel: 'Best streak',
+  review_queueTitle: 'Today queue',
+  review_queueHint: 'Open any due card to continue from the existing vocabulary detail flow.',
+  review_dueMeta: 'Due {date}',
+  review_now: 'now',
+  review_emptyQueue: 'Nothing is due right now. Save more study items or come back later.',
+  review_errorLoad: 'Unable to load the review center right now.',
 
   splash_tagline: 'Production-ready React Native',
 

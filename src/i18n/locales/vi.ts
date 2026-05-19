@@ -24,8 +24,10 @@ export const vi = {
 
   tab_home: 'Trang chủ',
   tab_homeAccessibility: 'Tab trang chủ',
-  tab_vocabulary: 'Từ vựng',
-  tab_vocabularyAccessibility: 'Tab từ vựng',
+  tab_learn: 'Học',
+  tab_learnAccessibility: 'Tab học',
+  tab_review: 'Ôn tập',
+  tab_reviewAccessibility: 'Tab ôn tập',
   tab_profile: 'Cá nhân',
   tab_profileAccessibility: 'Tab cá nhân',
 
@@ -34,7 +36,17 @@ export const vi = {
   home_subtitle:
     'Xem nhanh chủ đề đang học, hàng đợi ôn tập cần xử lý và các từ vựng mới lưu để tiếp tục học không bị đứt nhịp.',
   home_summary: '{dueToday} mục cần ôn, {mastered} từ đã nhớ ổn định.',
+  home_superSummary:
+    '{dueToday} mục đã sẵn sàng để ôn tập và {mastered} từ đang ở trạng thái ổn định. Tiếp tục qua khu Học hoặc bắt đầu một lượt ôn ngay.',
   home_openVocabulary: 'Mở từ vựng',
+  home_exploreModules: 'Khám phá module',
+  home_startReview: 'Bắt đầu ôn',
+  home_dailyGoalLabel: 'Mục tiêu ngày',
+  home_continueLearningTitle: 'Tiếp tục học',
+  home_continueLearningHint:
+    'Mở khu Học mới hoặc xử lý hàng đợi ôn tập mà không cần tìm lại trong app.',
+  home_openLearn: 'Mở khu Học',
+  home_openReview: 'Mở Ôn tập',
   home_masteryEyebrow: 'Tiến độ tổng quan',
   home_masteryTitle: 'Tiến độ ghi nhớ',
   home_masteryHint: 'Bạn đã đưa {mastered}/{total} từ vựng vào nhóm ghi nhớ ổn định.',
@@ -62,6 +74,43 @@ export const vi = {
   home_viewAll: 'Xem tất cả',
   home_reviewNow: 'hôm nay',
   home_errorLoad: 'Không thể tải dữ liệu tổng quan lúc này.',
+
+  learn_title: 'Trung tâm học tập',
+  learn_subtitle:
+    'Đây là điểm vào mới cho mọi chế độ học. Từ vựng đã sẵn sàng, còn các module tiếp theo đã được đặt nền để mở rộng dần.',
+  learn_openVocabulary: 'Mở thư viện từ vựng',
+  learn_modulesTitle: 'Các module học',
+  learn_modulesHint:
+    'Xây thói quen học hằng ngày qua các trụ cột sản phẩm mới từ một nơi duy nhất.',
+  learn_moduleVocabularyTitle: 'Từ vựng',
+  learn_moduleVocabularyDescription: 'Tra từ mới, lưu nhanh và duy trì hàng đợi ôn tập liên tục.',
+  learn_moduleIpaTitle: 'Luyện IPA',
+  learn_moduleIpaDescription: 'Học âm mục tiêu, minimal pairs và các điểm phát âm còn yếu.',
+  learn_moduleGrammarTitle: 'Sửa ngữ pháp',
+  learn_moduleGrammarDescription: 'Sửa câu, hiểu lý do sai và đẩy các lỗi lặp lại sang khu ôn tập.',
+  learn_moduleSpeakingTitle: 'Nói chuyện với AI',
+  learn_moduleSpeakingDescription:
+    'Luyện hội thoại theo giọng nói và nhận phản hồi có cấu trúc sau mỗi buổi.',
+  learn_moduleSubtitleTitle: 'Subtitle song ngữ',
+  learn_moduleSubtitleDescription:
+    'Học qua video, lưu câu hay và ôn lại chúng trong hàng đợi review.',
+  learn_availableNow: 'Dùng được ngay',
+  learn_comingSoon: 'Sắp có',
+
+  review_title: 'Trung tâm ôn tập',
+  review_subtitle:
+    'Hiện có {dueToday} mục đang đến hạn. Bắt đầu một lượt ngắn ngay bây giờ để giữ nhịp học.',
+  review_startSession: 'Bắt đầu ôn',
+  review_openLibrary: 'Mở thư viện',
+  review_dueTodayLabel: 'Đến hạn hôm nay',
+  review_savedCardsLabel: 'Thẻ đã lưu',
+  review_streakLabel: 'Chuỗi tốt nhất',
+  review_queueTitle: 'Hàng đợi hôm nay',
+  review_queueHint: 'Mở bất kỳ mục nào để tiếp tục bằng flow chi tiết từ vựng hiện có.',
+  review_dueMeta: 'Đến hạn {date}',
+  review_now: 'ngay bây giờ',
+  review_emptyQueue: 'Hiện chưa có mục nào đến hạn. Hãy lưu thêm nội dung học hoặc quay lại sau.',
+  review_errorLoad: 'Không thể tải trung tâm ôn tập lúc này.',
 
   splash_tagline: 'Ứng dụng React Native sẵn sàng cho production',
 

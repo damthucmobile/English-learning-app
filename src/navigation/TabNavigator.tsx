@@ -1,14 +1,15 @@
 import React, { memo } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
+import { StyleSheet, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TAB_ROUTES } from '@constants/routes';
 import { useTheme } from '@hooks/useTheme';
 import { useI18n } from '@src/i18n';
 import type { TabParamList } from './types';
 import HomeScreen from '@features/home/screens/HomeScreen';
-import VocabularyHomeScreen from '@features/vocabulary/screens/VocabularyHomeScreen';
+import LearnHubScreen from '@features/learn/screens/LearnHubScreen';
+import ReviewCenterScreen from '@features/review/screens/ReviewCenterScreen';
 import ProfileScreen from '@features/profile/screens/ProfileScreen';
 
 const Tab = createBottomTabNavigator<TabParamList>();
@@ -24,8 +25,12 @@ const renderHomeTabIcon = ({ color, focused }: { color: string; focused: boolean
   <TabIcon color={color} icon={focused ? 'home' : 'home-outline'} />
 );
 
-const renderVocabularyTabIcon = ({ color, focused }: { color: string; focused: boolean }) => (
-  <TabIcon color={color} icon={focused ? 'book' : 'book-outline'} />
+const renderLearnTabIcon = ({ color, focused }: { color: string; focused: boolean }) => (
+  <TabIcon color={color} icon={focused ? 'grid' : 'grid-outline'} />
+);
+
+const renderReviewTabIcon = ({ color, focused }: { color: string; focused: boolean }) => (
+  <TabIcon color={color} icon={focused ? 'refresh-circle' : 'refresh-circle-outline'} />
 );
 
 const renderProfileTabIcon = ({ color, focused }: { color: string; focused: boolean }) => (
@@ -54,10 +59,16 @@ export const TabNavigator = memo(() => {
     tabBarAccessibilityLabel: t('tab_profileAccessibility'),
   };
 
-  const vocabularyTabOptions = {
-    tabBarLabel: t('tab_vocabulary'),
-    tabBarIcon: renderVocabularyTabIcon,
-    tabBarAccessibilityLabel: t('tab_vocabularyAccessibility'),
+  const learnTabOptions = {
+    tabBarLabel: t('tab_learn'),
+    tabBarIcon: renderLearnTabIcon,
+    tabBarAccessibilityLabel: t('tab_learnAccessibility'),
+  };
+
+  const reviewTabOptions = {
+    tabBarLabel: t('tab_review'),
+    tabBarIcon: renderReviewTabIcon,
+    tabBarAccessibilityLabel: t('tab_reviewAccessibility'),
   };
 
   return (
@@ -80,9 +91,14 @@ export const TabNavigator = memo(() => {
     >
       <Tab.Screen name={TAB_ROUTES.HOME_TAB} component={HomeScreen} options={homeTabOptions} />
       <Tab.Screen
-        name={TAB_ROUTES.VOCABULARY_TAB}
-        component={VocabularyHomeScreen}
-        options={vocabularyTabOptions}
+        name={TAB_ROUTES.LEARN_TAB}
+        component={LearnHubScreen}
+        options={learnTabOptions}
+      />
+      <Tab.Screen
+        name={TAB_ROUTES.REVIEW_TAB}
+        component={ReviewCenterScreen}
+        options={reviewTabOptions}
       />
       <Tab.Screen
         name={TAB_ROUTES.PROFILE_TAB}
@@ -109,5 +125,4 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '500',
   },
-  tabIcon: {} as TextStyle,
 });

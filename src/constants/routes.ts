@@ -19,6 +19,7 @@ export const AUTH_ROUTES = {
 export const APP_ROUTES = {
   TABS: 'Tabs',
   HOME: 'Home',
+  VOCABULARY_HOME: 'VocabularyHome',
   PROFILE: 'Profile',
   VOCABULARY_DETAIL: 'VocabularyDetail',
   SETTINGS: 'Settings',
@@ -27,6 +28,7 @@ export const APP_ROUTES = {
 
 export const TAB_ROUTES = {
   HOME_TAB: 'HomeTab',
-  VOCABULARY_TAB: 'VocabularyTab',
+  LEARN_TAB: 'LearnTab',
+  REVIEW_TAB: 'ReviewTab',
   PROFILE_TAB: 'ProfileTab',
 } as const;
