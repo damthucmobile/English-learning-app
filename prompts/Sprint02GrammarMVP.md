@@ -78,13 +78,17 @@ MVP khong can filter phuc tap, nhung phai luu local de user thay app co gia tri 
 Can tach ro cac thanh phan:
 
 - `grammarCorrectionService`
+- `aiFunctionsService` hoac `firebaseAiService`
 - `grammarParser`
 - `grammarHistoryRepository`
 - `grammarReviewMapper`
 
 Prompt AI, response schema, parser va fallback logic phai o service layer. UI khong duoc parse raw AI text.
 
-Neu chua co AI provider that su, can thiet ke service adapter de sau nay thay provider ma UI khong doi.
+Neu da co AI provider that su, uu tien route qua shared AI service layer.
+Neu du an o Blaze plan, lop nay co the goi `Firebase Functions + Gemini`.
+Neu du an o Spark plan, lop nay co the goi `Gemini Developer API` truc tiep tu mobile env.
+Neu chua co AI provider that su, van phai thiet ke service adapter de sau nay thay provider ma UI khong doi.
 
 ---
 
@@ -96,6 +100,7 @@ Uu tien tao va sua cac vung sau:
 - `src/navigation/*` de them route neu can
 - `src/constants/routes.ts`
 - `src/services/*` hoac `src/features/grammar/services/*`
+- `functions/src/*` cho AI grammar endpoint dung chung
 - `src/i18n/translations.ts`
 - `src/features/review/*` de map review item tu grammar issues
 

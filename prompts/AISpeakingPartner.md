@@ -140,6 +140,7 @@ Yeu cau:
 - UI chi nhan data da parse
 - support thay doi AI provider sau nay
 - co timeout, retry, fallback states
+- neu app da co backend `Firebase Functions + Gemini`, speaking nen di qua lop backend dung chung nay thay vi goi model truc tiep trong mobile
 
 ---
 
