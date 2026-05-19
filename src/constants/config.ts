@@ -12,6 +12,10 @@ import Config from 'react-native-config';
 export const APP_CONFIG = {
   API_URL: Config.API_URL ?? 'https://api.example.com',
   SOCKET_URL: Config.SOCKET_URL ?? 'wss://socket.example.com',
+  FIREBASE_FUNCTIONS_BASE_URL:
+    Config.FIREBASE_FUNCTIONS_BASE_URL ??
+    'https://us-central1-learning-english-db6e6.cloudfunctions.net',
+  GEMINI_API_KEY: Config.GEMINI_API_KEY ?? '',
   ENVIRONMENT: (Config.ENVIRONMENT ?? 'development') as 'development' | 'staging' | 'production',
   APP_NAME: Config.APP_NAME ?? 'BaseRN',
   GOOGLE_IOS_CLIENT_ID: Config.GOOGLE_IOS_CLIENT_ID ?? '',
