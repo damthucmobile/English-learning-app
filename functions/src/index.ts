@@ -1,4 +1,5 @@
 import { setGlobalOptions } from 'firebase-functions';
+import { runAiTask } from './features/ai/runAiTask';
 import { checkGrammar } from './features/grammar/checkGrammar';
 
 // Start writing functions
@@ -16,4 +17,4 @@ import { checkGrammar } from './features/grammar/checkGrammar';
 // this will be the maximum concurrent request count.
 setGlobalOptions({ maxInstances: 10 });
 
-export { checkGrammar };
+export { checkGrammar, runAiTask };

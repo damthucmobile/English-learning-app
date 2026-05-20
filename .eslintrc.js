@@ -38,5 +38,5 @@ module.exports = {
   env: {
     'react-native/react-native': true,
   },
-  ignorePatterns: ['node_modules/', 'android/', 'ios/', '*.config.js'],
+  ignorePatterns: ['node_modules/', 'android/', 'ios/', 'functions/', '*.config.js'],
 };

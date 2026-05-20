@@ -1,5 +1,5 @@
 import type { GrammarCorrectionResult, GrammarIssue, GrammarMode, GrammarRewrite } from '../types';
-import { aiFunctionsService } from '@services/ai';
+import { aiFeatureService } from '@services/ai';
 import { Logger } from '@utils/logger';
 
 interface ReplacementRule {
@@ -69,66 +69,6 @@ const buildRewrites = (correctedText: string, mode: GrammarMode): GrammarRewrite
   ];
 };
 
-const buildGrammarPrompt = ({
-  input,
-  mode,
-  language,
-}: {
-  input: string;
-  mode: GrammarMode;
-  language: 'vi' | 'en';
-}) =>
-  `
-You are an English grammar correction engine for a mobile learning app.
-
-Your task:
-- detect grammar, word choice, punctuation, spelling, and style issues
-- correct the text accurately
-- explain each issue clearly for a learner
-- produce 3 rewrites: casual, natural, academic
-
-Rules:
-- never claim incorrect English is correct
-- if the text has grammar errors such as "Where is you?", you must flag them
-- keep corrected text natural and concise
-- explanations must be written in ${language === 'vi' ? 'Vietnamese' : 'English'}
-- preserve the user's meaning
-- do not add markdown
-- output strict JSON only
-
-Mode: ${mode}
-Input text: ${input}
-
-JSON fields:
-- originalText: string
-- correctedText: string
-- summary: string
-- issues: array of { id, sourceText, correctedText, category, explanation, suggestion? }
-- rewrites: array of { mode, text }
-`.trim();
-
-const GRAMMAR_RESPONSE_SHAPE = `{
-  "originalText": "string",
-  "correctedText": "string",
-  "summary": "string",
-  "issues": [
-    {
-      "id": "string",
-      "sourceText": "string",
-      "correctedText": "string",
-      "category": "grammar | word-choice | punctuation | spelling | style",
-      "explanation": "string",
-      "suggestion": "string"
-    }
-  ],
-  "rewrites": [
-    {
-      "mode": "casual | natural | academic",
-      "text": "string"
-    }
-  ]
-}`;
-
 class GrammarCorrectionService {
   private correctTextLocally(input: string, mode: GrammarMode): GrammarCorrectionResult {
     const originalText = input.trim();
@@ -173,11 +113,7 @@ class GrammarCorrectionService {
     language: 'vi' | 'en' = 'en',
   ): Promise<GrammarCorrectionResult> {
     try {
-      return await aiFunctionsService.postJson<GrammarCorrectionResult>('checkGrammar', {
-        text: input,
-        mode,
-        language,
-      });
+      return await aiFeatureService.checkGrammar(input, mode, language);
     } catch (error) {
       Logger.warn(
         'Remote grammar function failed; falling back to local correction',
