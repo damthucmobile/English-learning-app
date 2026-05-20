@@ -32,6 +32,12 @@ interface ScreenKeyboardAvoidingConfig {
   keyboardVerticalOffset?: number;
 }
 
+interface ScreenPaddingConfig {
+  horizontal?: number;
+  top?: number;
+  bottom?: number;
+}
+
 interface ScreenProps {
   children: React.ReactNode;
   scrollable?: boolean;
@@ -46,6 +52,7 @@ interface ScreenProps {
   refreshControl?: ScrollViewProps['refreshControl'];
   contentInsets?: ScreenContentInsets;
   keyboardAvoiding?: boolean | ScreenKeyboardAvoidingConfig;
+  padded?: boolean | ScreenPaddingConfig;
 }
 
 /**
@@ -67,6 +74,9 @@ interface ScreenProps {
  *
  * `keyboardAvoiding` lets form screens opt into a shared KeyboardAvoidingView
  * wrapper without re-adding the same outer layout at screen level.
+ *
+ * `padded` keeps the outer screen full-bleed by default, while letting a screen
+ * opt into shared content padding when it needs it.
  */
 
 const resolveInsetPadding = ({
@@ -108,7 +118,7 @@ export const Screen = memo(
   ({
     children,
     scrollable = false,
-    edges = ['top', 'left', 'right'],
+    edges = ['left', 'right', 'bottom'],
     style,
     scrollViewStyle,
     contentContainerStyle,
@@ -119,6 +129,7 @@ export const Screen = memo(
     refreshControl,
     contentInsets,
     keyboardAvoiding = false,
+    padded = false,
   }: ScreenProps) => {
     const { colors } = useTheme();
     const safeAreaInsets = useSafeAreaInsets();
@@ -126,6 +137,14 @@ export const Screen = memo(
     const keyboardAvoidingConfig =
       typeof keyboardAvoiding === 'boolean' ? { enabled: keyboardAvoiding } : keyboardAvoiding;
     const edgeSet = new Set(edges);
+    const paddingConfig = typeof padded === 'boolean' ? null : padded;
+    const resolvedPaddingStyle: ViewStyle | undefined = padded
+      ? {
+          paddingHorizontal: paddingConfig?.horizontal ?? 20,
+          paddingTop: paddingConfig?.top ?? 0,
+          paddingBottom: paddingConfig?.bottom ?? 0,
+        }
+      : undefined;
     const resolvedContentInsetStyle: ViewStyle = {
       ...(contentInsets?.top
         ? {
@@ -175,7 +194,15 @@ export const Screen = memo(
           edges={edges}
           style={[styles.base, { backgroundColor: colors.background }, style]}
         >
-          <View style={[styles.fill, resolvedContentInsetStyle, contentContainerStyle]}>
+          {header ? <View style={headerContainerStyle}>{header}</View> : null}
+          <View
+            style={[
+              styles.fill,
+              resolvedPaddingStyle,
+              resolvedContentInsetStyle,
+              contentContainerStyle,
+            ]}
+          >
             {children}
           </View>
         </SafeAreaView>,
@@ -190,7 +217,11 @@ export const Screen = memo(
         {header ? <View style={headerContainerStyle}>{header}</View> : null}
         <ScrollView
           style={[styles.fill, scrollViewStyle]}
-          contentContainerStyle={[resolvedContentInsetStyle, contentContainerStyle]}
+          contentContainerStyle={[
+            resolvedPaddingStyle,
+            resolvedContentInsetStyle,
+            contentContainerStyle,
+          ]}
           keyboardShouldPersistTaps={keyboardShouldPersistTaps}
           showsVerticalScrollIndicator={showsVerticalScrollIndicator}
           refreshControl={refreshControl}

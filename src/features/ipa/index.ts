@@ -4,7 +4,9 @@ export {
   calculateWeakScore,
   mapIpaWeakScoreToStage,
 } from './repository/IpaRepository';
+export { ipaCoachService } from './services/ipaCoachService';
 export type {
+  IpaAiPracticePack,
   IpaUnit,
   IpaUnitProgress,
   IpaUnitType,

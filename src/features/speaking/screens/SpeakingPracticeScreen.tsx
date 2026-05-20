@@ -2,7 +2,7 @@ import React, { memo, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, TouchableOpacity, View, type TextStyle, type ViewStyle } from 'react-native';
 import { useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
-import { AppInput, AppText, Button, Screen } from '@src/components';
+import { AppHeader, AppInput, AppText, Button, Screen } from '@src/components';
 import { useTheme } from '@hooks/useTheme';
 import { useI18n } from '@src/i18n';
 import type { AppStackParamList } from '@src/navigation/types';
@@ -173,6 +173,10 @@ const SpeakingPracticeScreen = memo(() => {
     <Screen
       scrollable
       style={[styles.screen, { backgroundColor: colors.background }]}
+      header={
+        <AppHeader title={t('speaking_title')} subtitle={t('speaking_subtitle')} showBackButton />
+      }
+      headerContainerStyle={styles.headerContainer}
       contentContainerStyle={styles.contentContainer}
       contentInsets={{
         top: { mode: 'comfortable', min: verticalScale(24), padding: verticalScale(8) },
@@ -458,6 +462,9 @@ const styles = StyleSheet.create({
     flex: 1,
   } as ViewStyle,
   contentContainer: {
+    paddingHorizontal: scale(24),
+  } as ViewStyle,
+  headerContainer: {
     paddingHorizontal: scale(24),
   } as ViewStyle,
   heroCard: {

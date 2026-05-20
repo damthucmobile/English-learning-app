@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useMemo, useState } from 'react';
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   ActivityIndicator,
@@ -11,29 +11,41 @@ import {
 import { useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { AppText, Button, Screen } from '@src/components';
+import { AppHeader, AppModal, AppText, Button, Screen } from '@src/components';
 import { useTheme } from '@hooks/useTheme';
 import { useI18n } from '@src/i18n';
 import type { AppStackParamList } from '@src/navigation/types';
 import { scale, verticalScale } from '@utils/scale';
 import { MINIMAL_PAIRS } from '../data';
 import { ipaRepository } from '../repository/IpaRepository';
+import { ipaCoachService } from '../services/ipaCoachService';
+import { resolveDisplayedQuizItem, resolveNextQuizTarget } from '../services/ipaQuizService';
 import { pronunciationService } from '../services/pronunciationService';
-import type { IpaUnitType, IpaUnitWithProgress, MinimalPairItem } from '../types';
+import type {
+  IpaAiPracticePack,
+  IpaUnitType,
+  IpaUnitWithProgress,
+  MinimalPairItem,
+} from '../types';
 
 const UNIT_TYPE_ORDER: IpaUnitType[] = ['vowel', 'consonant', 'diphthong'];
 const WEAK_SOUND_THRESHOLD = 2;
 
 const IpaTrainerScreen = memo(() => {
   const { colors, borderRadius, spacing, shadows } = useTheme();
-  const { t } = useI18n();
+  const { language, t } = useI18n();
   const route = useRoute<RouteProp<AppStackParamList, 'IpaTrainer'>>();
   const initialUnitId = route.params?.selectedUnitId;
+  const aiRequestRef = useRef(0);
   const [units, setUnits] = useState<IpaUnitWithProgress[]>([]);
   const [isLoadingUnits, setIsLoadingUnits] = useState(true);
   const [selectedUnitId, setSelectedUnitId] = useState(initialUnitId ?? '');
   const [quizIndex, setQuizIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<'A' | 'B' | null>(null);
+  const [isQuizModalVisible, setIsQuizModalVisible] = useState(false);
+  const [aiPracticePack, setAiPracticePack] = useState<IpaAiPracticePack | null>(null);
+  const [isAiLoading, setIsAiLoading] = useState(false);
+  const [aiPracticeError, setAiPracticeError] = useState<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -75,12 +87,26 @@ const IpaTrainerScreen = memo(() => {
     [selectedUnitId, units],
   );
 
+  const selectedUnitCoachPayload = useMemo(() => {
+    if (!selectedUnit) {
+      return null;
+    }
+
+    const { progress, ...unit } = selectedUnit;
+
+    return unit;
+  }, [selectedUnit?.id]);
+
   const quizItems = useMemo<MinimalPairItem[]>(
     () => MINIMAL_PAIRS.filter(item => item.unitId === selectedUnit?.id),
     [selectedUnit?.id],
   );
 
   const activeQuiz = quizItems[quizIndex] ?? quizItems[0] ?? null;
+  const displayedQuiz = useMemo(
+    () => (activeQuiz ? resolveDisplayedQuizItem(activeQuiz) : null),
+    [activeQuiz],
+  );
   const hasAnswered = selectedAnswer !== null;
 
   const groupedUnits = useMemo(
@@ -120,6 +146,7 @@ const IpaTrainerScreen = memo(() => {
     setSelectedUnitId(unitId);
     setQuizIndex(0);
     setSelectedAnswer(null);
+    setIsQuizModalVisible(false);
   };
 
   const handlePlayAudio = async () => {
@@ -137,13 +164,13 @@ const IpaTrainerScreen = memo(() => {
 
     setSelectedAnswer(answer);
 
-    if (!selectedUnit || !activeQuiz) {
+    if (!selectedUnit || !activeQuiz || !displayedQuiz) {
       return;
     }
 
     const nextProgress = await ipaRepository.recordMinimalPairAttempt(
       selectedUnit.id,
-      answer === activeQuiz.answer,
+      answer === displayedQuiz?.answer,
     );
 
     setUnits(currentUnits =>
@@ -159,18 +186,80 @@ const IpaTrainerScreen = memo(() => {
   };
 
   const handleNextQuestion = () => {
-    if (!quizItems.length) {
+    const nextQuizTarget = resolveNextQuizTarget(
+      units,
+      selectedUnit?.id ?? '',
+      quizIndex,
+      MINIMAL_PAIRS,
+    );
+
+    if (!nextQuizTarget) {
       return;
     }
 
-    setQuizIndex(currentIndex => (currentIndex + 1) % quizItems.length);
+    setSelectedUnitId(nextQuizTarget.unitId);
+    setQuizIndex(nextQuizTarget.quizIndex);
     setSelectedAnswer(null);
   };
+
+  const handleOpenQuizModal = () => {
+    setSelectedAnswer(null);
+    setIsQuizModalVisible(true);
+  };
+
+  const loadAiPracticePack = async (forceRefresh = false) => {
+    if (!selectedUnitCoachPayload) {
+      return;
+    }
+
+    const requestId = aiRequestRef.current + 1;
+    aiRequestRef.current = requestId;
+
+    setIsAiLoading(true);
+    setAiPracticeError(null);
+
+    try {
+      const nextPracticePack = await ipaCoachService.getPracticePack(
+        selectedUnitCoachPayload,
+        language,
+        forceRefresh,
+      );
+
+      if (aiRequestRef.current !== requestId) {
+        return;
+      }
+
+      setAiPracticePack(nextPracticePack);
+    } catch {
+      if (aiRequestRef.current !== requestId) {
+        return;
+      }
+
+      setAiPracticeError(t('ipa_aiCoachError'));
+    } finally {
+      if (aiRequestRef.current === requestId) {
+        setIsAiLoading(false);
+      }
+    }
+  };
+
+  useEffect(() => {
+    setAiPracticePack(null);
+    setAiPracticeError(null);
+
+    if (!selectedUnitCoachPayload) {
+      return;
+    }
+
+    loadAiPracticePack().catch(() => undefined);
+  }, [language, selectedUnitCoachPayload]);
 
   return (
     <Screen
       scrollable
       style={[styles.screen, { backgroundColor: colors.background }]}
+      header={<AppHeader title={t('ipa_title')} subtitle={t('ipa_subtitle')} showBackButton />}
+      headerContainerStyle={styles.headerContainer}
       contentContainerStyle={styles.contentContainer}
       contentInsets={{
         top: { mode: 'comfortable', min: verticalScale(24), padding: verticalScale(8) },
@@ -407,46 +496,129 @@ const IpaTrainerScreen = memo(() => {
                 </AppText>
               ))}
             </View>
+
+            <Button
+              label={t('ipa_openPracticeModalAction')}
+              onPress={handleOpenQuizModal}
+              variant="secondary"
+              style={styles.openQuizButton}
+            />
+
+            <View style={styles.metaSection}>
+              <View style={styles.aiSectionHeaderRow}>
+                <View style={styles.aiSectionHeaderCopy}>
+                  <AppText variant="labelSm" color={colors.textSecondary}>
+                    {t('ipa_aiCoachTitle')}
+                  </AppText>
+                  <AppText variant="bodySm" color={colors.textSecondary} style={styles.metaLine}>
+                    {t('ipa_aiCoachHint')}
+                  </AppText>
+                </View>
+                <Button
+                  label={t('ipa_aiCoachRefreshAction')}
+                  onPress={() => {
+                    loadAiPracticePack(true).catch(() => undefined);
+                  }}
+                  variant="secondary"
+                  size="sm"
+                  isLoading={isAiLoading}
+                  style={styles.aiRefreshButton}
+                />
+              </View>
+
+              {aiPracticeError ? (
+                <AppText variant="bodySm" color={colors.error} style={styles.metaLine}>
+                  {aiPracticeError}
+                </AppText>
+              ) : null}
+
+              {aiPracticePack ? (
+                <View
+                  style={[
+                    styles.aiPracticeCard,
+                    {
+                      backgroundColor: colors.surfaceSecondary,
+                      borderRadius: borderRadius.xl,
+                      padding: spacing[4],
+                    },
+                  ]}
+                >
+                  <View style={styles.aiPracticeSection}>
+                    <AppText variant="labelSm" color={colors.textSecondary}>
+                      {t('ipa_aiCoachNoteTitle')}
+                    </AppText>
+                    <AppText variant="bodySm" color={colors.textPrimary} style={styles.metaLine}>
+                      {aiPracticePack.coachNote}
+                    </AppText>
+                  </View>
+
+                  <View style={styles.aiPracticeSection}>
+                    <AppText variant="labelSm" color={colors.textSecondary}>
+                      {t('ipa_aiFocusWordsTitle')}
+                    </AppText>
+                    <AppText variant="body" color={colors.textPrimary} style={styles.metaLine}>
+                      {aiPracticePack.focusWords.join(' · ')}
+                    </AppText>
+                  </View>
+
+                  <View style={styles.aiPracticeSection}>
+                    <AppText variant="labelSm" color={colors.textSecondary}>
+                      {t('ipa_aiContrastPairsTitle')}
+                    </AppText>
+                    <AppText variant="bodySm" color={colors.textPrimary} style={styles.metaLine}>
+                      {aiPracticePack.contrastPairs.join(' · ')}
+                    </AppText>
+                  </View>
+
+                  <View style={styles.aiPracticeSection}>
+                    <AppText variant="labelSm" color={colors.textSecondary}>
+                      {t('ipa_aiListeningCueTitle')}
+                    </AppText>
+                    <AppText variant="bodySm" color={colors.textPrimary} style={styles.metaLine}>
+                      {aiPracticePack.listeningCue}
+                    </AppText>
+                  </View>
+
+                  <View style={styles.aiPracticeSection}>
+                    <AppText variant="labelSm" color={colors.textSecondary}>
+                      {t('ipa_aiShadowingTitle')}
+                    </AppText>
+                    <AppText variant="bodySm" color={colors.textPrimary} style={styles.metaLine}>
+                      {aiPracticePack.shadowingSentence}
+                    </AppText>
+                  </View>
+                </View>
+              ) : null}
+            </View>
           </View>
         </View>
       ) : null}
 
-      <View style={styles.sectionBlock}>
-        <View style={styles.sectionHeader}>
-          <AppText variant="h6">{t('ipa_minimalPairsTitle')}</AppText>
-          <AppText variant="bodySm" color={colors.textSecondary} style={styles.sectionSubtitle}>
-            {t('ipa_minimalPairsHint')}
-          </AppText>
-        </View>
-
-        {activeQuiz ? (
-          <View
-            style={[
-              styles.quizCard,
-              {
-                backgroundColor: colors.surface,
-                borderRadius: borderRadius['2xl'],
-                borderColor: colors.border,
-                padding: spacing[5],
-              },
-            ]}
-          >
+      <AppModal
+        visible={isQuizModalVisible}
+        onClose={() => setIsQuizModalVisible(false)}
+        title={t('ipa_minimalPairsTitle')}
+        subtitle={t('ipa_minimalPairsHint')}
+        contentStyle={styles.quizModalCard}
+      >
+        {activeQuiz && displayedQuiz ? (
+          <View>
             <AppText variant="body" color={colors.textSecondary}>
               {t('ipa_minimalPairsPrompt', { symbol: selectedUnit?.symbol ?? '' })}
             </AppText>
 
             <View style={styles.answerGrid}>
-              {(['A', 'B'] as const).map(option => {
-                const answerText = option === 'A' ? activeQuiz.optionA : activeQuiz.optionB;
-                const isCorrect = hasAnswered && activeQuiz.answer === option;
-                const isWrong = selectedAnswer === option && activeQuiz.answer !== option;
+              {displayedQuiz.options.map(option => {
+                const isCorrect = hasAnswered && displayedQuiz.answer === option.key;
+                const isWrong =
+                  selectedAnswer === option.key && displayedQuiz.answer !== option.key;
 
                 return (
                   <TouchableOpacity
-                    key={option}
+                    key={option.key}
                     activeOpacity={0.88}
                     disabled={hasAnswered}
-                    onPress={() => handleSelectAnswer(option)}
+                    onPress={() => handleSelectAnswer(option.key)}
                     style={[
                       styles.answerCard,
                       {
@@ -466,10 +638,10 @@ const IpaTrainerScreen = memo(() => {
                     ]}
                   >
                     <AppText variant="labelSm" color={colors.textSecondary}>
-                      {option}
+                      {option.key}
                     </AppText>
                     <AppText variant="h6" color={colors.textPrimary} style={styles.answerText}>
-                      {answerText}
+                      {option.text}
                     </AppText>
                   </TouchableOpacity>
                 );
@@ -488,7 +660,7 @@ const IpaTrainerScreen = memo(() => {
                 ]}
               >
                 <AppText variant="labelSm" color={colors.textSecondary}>
-                  {selectedAnswer === activeQuiz.answer
+                  {selectedAnswer === displayedQuiz.answer
                     ? t('ipa_correctAnswer')
                     : t('ipa_tryAgainSoon')}
                 </AppText>
@@ -521,7 +693,7 @@ const IpaTrainerScreen = memo(() => {
             </AppText>
           </View>
         )}
-      </View>
+      </AppModal>
     </Screen>
   );
 });
@@ -533,6 +705,9 @@ const styles = StyleSheet.create({
     flex: 1,
   } as ViewStyle,
   contentContainer: {
+    paddingHorizontal: scale(24),
+  } as ViewStyle,
+  headerContainer: {
     paddingHorizontal: scale(24),
   } as ViewStyle,
   heroCard: {
@@ -613,12 +788,36 @@ const styles = StyleSheet.create({
   metaSection: {
     marginTop: scale(16),
   } as ViewStyle,
+  openQuizButton: {
+    marginTop: scale(18),
+  } as ViewStyle,
+  aiSectionHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: scale(12),
+  } as ViewStyle,
+  aiSectionHeaderCopy: {
+    flex: 1,
+  } as ViewStyle,
+  aiRefreshButton: {
+    minWidth: scale(110),
+  } as ViewStyle,
+  aiPracticeCard: {
+    marginTop: scale(12),
+  } as ViewStyle,
+  aiPracticeSection: {
+    marginTop: scale(12),
+  } as ViewStyle,
   metaLine: {
     marginTop: scale(6),
   } as TextStyle,
   tagWrap: {
     marginTop: scale(8),
   } as TextStyle,
+  quizModalCard: {
+    maxWidth: scale(460),
+  } as ViewStyle,
   quizCard: {
     borderWidth: 1,
   } as ViewStyle,

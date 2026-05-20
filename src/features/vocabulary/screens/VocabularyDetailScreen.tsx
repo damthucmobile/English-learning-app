@@ -344,7 +344,6 @@ const VocabularyDetailScreen = ({ navigation, route }: Props) => {
   return (
     <Screen
       scrollable
-      edges={['top', 'left', 'right', 'bottom']}
       style={[styles.screen, { backgroundColor: colors.background }]}
       header={
         <AppHeader
@@ -356,9 +355,6 @@ const VocabularyDetailScreen = ({ navigation, route }: Props) => {
       }
       headerContainerStyle={styles.headerContainer}
       contentContainerStyle={styles.contentContainer}
-      contentInsets={{
-        bottom: { mode: 'safe', min: verticalScale(24), padding: verticalScale(12) },
-      }}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >

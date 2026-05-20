@@ -4,7 +4,7 @@ import { useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import Video from 'react-native-video';
 import type { OnLoadData, OnProgressData, VideoRef } from 'react-native-video';
-import { AppText, Button, Screen } from '@src/components';
+import { AppHeader, AppText, Button, Screen } from '@src/components';
 import { useTheme } from '@hooks/useTheme';
 import { useI18n } from '@src/i18n';
 import type { AppStackParamList } from '@src/navigation/types';
@@ -192,6 +192,10 @@ const SubtitleBilingualScreen = memo(() => {
     <Screen
       scrollable
       style={[styles.screen, { backgroundColor: colors.background }]}
+      header={
+        <AppHeader title={t('subtitle_title')} subtitle={t('subtitle_subtitle')} showBackButton />
+      }
+      headerContainerStyle={styles.headerContainer}
       contentContainerStyle={styles.contentContainer}
       contentInsets={{
         top: { mode: 'comfortable', min: verticalScale(24), padding: verticalScale(8) },
@@ -569,6 +573,9 @@ const styles = StyleSheet.create({
     flex: 1,
   } as ViewStyle,
   contentContainer: {
+    paddingHorizontal: scale(24),
+  } as ViewStyle,
+  headerContainer: {
     paddingHorizontal: scale(24),
   } as ViewStyle,
   heroCard: {

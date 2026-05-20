@@ -8,6 +8,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { AppText, type TextVariant } from '@components/Text';
 import { useTheme } from '@hooks/useTheme';
@@ -19,8 +20,10 @@ type HeaderIconName = React.ComponentProps<typeof Ionicons>['name'];
 interface HeaderAction {
   key: string;
   icon: React.ReactNode;
-  accessibilityLabel: string;
-  onPress: () => void;
+  accessibilityLabel?: string;
+  onPress?: () => void;
+  variant?: 'button' | 'plain';
+  containerStyle?: StyleProp<ViewStyle>;
 }
 
 interface HeaderGlyphProps {
@@ -68,29 +71,37 @@ export const AppHeader = memo(
   }: AppHeaderProps) => {
     const navigation = useNavigation();
     const { colors, borderRadius, spacing } = useTheme();
+    const safeAreaInsets = useSafeAreaInsets();
     const { t } = useI18n();
     const rightContent =
       rightSlot ??
       (actions && actions.length > 0 ? (
         <View style={styles.actionsRow}>
-          {actions.map(action => (
-            <TouchableOpacity
-              key={action.key}
-              accessibilityRole="button"
-              accessibilityLabel={action.accessibilityLabel}
-              activeOpacity={0.78}
-              onPress={action.onPress}
-              style={[
-                styles.actionButton,
-                {
-                  backgroundColor: colors.surfaceSecondary,
-                  borderRadius: borderRadius.full,
-                },
-              ]}
-            >
-              {action.icon}
-            </TouchableOpacity>
-          ))}
+          {actions.map(action =>
+            action.variant === 'plain' ? (
+              <View key={action.key} style={action.containerStyle}>
+                {action.icon}
+              </View>
+            ) : (
+              <TouchableOpacity
+                key={action.key}
+                accessibilityRole="button"
+                accessibilityLabel={action.accessibilityLabel}
+                activeOpacity={0.78}
+                onPress={action.onPress}
+                style={[
+                  styles.actionButton,
+                  {
+                    backgroundColor: colors.surfaceSecondary,
+                    borderRadius: borderRadius.full,
+                  },
+                  action.containerStyle,
+                ]}
+              >
+                {action.icon}
+              </TouchableOpacity>
+            ),
+          )}
         </View>
       ) : null);
     const shouldRenderTopRow =
@@ -116,7 +127,7 @@ export const AppHeader = memo(
         style={[
           styles.container,
           {
-            paddingTop: spacing[2],
+            paddingTop: safeAreaInsets.top,
             paddingBottom: spacing[3],
           },
           containerStyle,

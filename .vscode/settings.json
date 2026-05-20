@@ -16,5 +16,9 @@
   },
   "[typescriptreact]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "chat.tools.terminal.autoApprove": {
+    "printf": true,
+    "npx eslint": true
   }
 }

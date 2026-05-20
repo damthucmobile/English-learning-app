@@ -9,6 +9,8 @@ export { Loader } from './Loader';
 
 export { Screen } from './Screen';
 
+export { TopTabBar } from './TopTabBar';
+
 export { AppHeader, HeaderAvatar, HeaderGlyph, HeaderMonogram } from './Header';
 
 export { AppModal } from './Modal';

@@ -23,6 +23,14 @@ export interface MinimalPairItem {
   explanation: string;
 }
 
+export interface IpaAiPracticePack {
+  coachNote: string;
+  focusWords: string[];
+  contrastPairs: string[];
+  shadowingSentence: string;
+  listeningCue: string;
+}
+
 export interface IpaUnitProgress {
   unitId: string;
   correctCount: number;

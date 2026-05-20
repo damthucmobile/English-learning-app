@@ -3266,6 +3266,23 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@react-navigation/material-top-tabs@npm:^7.4.27":
+  version: 7.4.27
+  resolution: "@react-navigation/material-top-tabs@npm:7.4.27"
+  dependencies:
+    "@react-navigation/elements": ^2.9.18
+    color: ^4.2.3
+    react-native-tab-view: ^4.3.0
+  peerDependencies:
+    "@react-navigation/native": ^7.2.4
+    react: ">= 18.2.0"
+    react-native: "*"
+    react-native-pager-view: ">= 6.0.0"
+    react-native-safe-area-context: ">= 4.0.0"
+  checksum: 8737f8711462967997378f3949eb7f7d26715bb22b55b6a2172a6ca44911b65949410902be7d38e40a150a85ef211ce29cdced15c85f3b89313c3d718a2247f0
+  languageName: node
+  linkType: hard
+
 "@react-navigation/native-stack@npm:^7.3.10":
   version: 7.15.1
   resolution: "@react-navigation/native-stack@npm:7.15.1"
@@ -4316,6 +4333,7 @@ __metadata:
     "@react-native/new-app-screen": 0.85.3
     "@react-native/typescript-config": 0.85.3
     "@react-navigation/bottom-tabs": ^7.3.10
+    "@react-navigation/material-top-tabs": ^7.4.27
     "@react-navigation/native": ^7.1.6
     "@react-navigation/native-stack": ^7.3.10
     "@reduxjs/toolkit": ^2.5.1
@@ -4340,6 +4358,8 @@ __metadata:
     react-native-device-info: ^14.0.4
     react-native-gesture-handler: ^2.22.1
     react-native-keychain: ^9.2.2
+    react-native-pager-view: ^8.0.1
+    react-native-popup-menu: ^0.19.0
     react-native-quick-sqlite: 8.2.7
     react-native-reanimated: ^4.3.1
     react-native-safe-area-context: ^5.5.2
@@ -9309,6 +9329,23 @@ __metadata:
   languageName: node
   linkType: hard
 
+"react-native-pager-view@npm:^8.0.1":
+  version: 8.0.1
+  resolution: "react-native-pager-view@npm:8.0.1"
+  peerDependencies:
+    react: "*"
+    react-native: "*"
+  checksum: b161e7053e152cd0db4243d3d29ab456f10f22f0efa851a48e9cef26595fd05295e14bd2ff48197fd3ad2f934c8dbde11d647f1d78f0e9ec2b23aa01a4a2a134
+  languageName: node
+  linkType: hard
+
+"react-native-popup-menu@npm:^0.19.0":
+  version: 0.19.0
+  resolution: "react-native-popup-menu@npm:0.19.0"
+  checksum: 69a4df8341eaa54a104c519b2c3c0b7cb1cb3dace547b5a14709b9387cebaf60cec13ed28d8d046e7a257f31fb3689516f1cd561c616586ba840af123ca32a26
+  languageName: node
+  linkType: hard
+
 "react-native-quick-sqlite@npm:8.2.7":
   version: 8.2.7
   resolution: "react-native-quick-sqlite@npm:8.2.7"
@@ -9362,6 +9399,19 @@ __metadata:
   version: 0.14.5
   resolution: "react-native-sound-player@npm:0.14.5"
   checksum: 7f20105a97a1ec8d5eaf3f85653dc375177a9d251bb54178d8f18fc2a387e436579ee08c07e68ddfa21f8cad5f5583f2935d76d1587fd5303168159151396e91
+  languageName: node
+  linkType: hard
+
+"react-native-tab-view@npm:^4.3.0":
+  version: 4.3.0
+  resolution: "react-native-tab-view@npm:4.3.0"
+  dependencies:
+    use-latest-callback: ^0.2.4
+  peerDependencies:
+    react: ">= 18.2.0"
+    react-native: "*"
+    react-native-pager-view: ">= 6.0.0"
+  checksum: 7a1a3aeade84f1a5d9bb998731fae5c432ffd4b05b9abaebcda747d6644b119a5ee5017816538d825d8f59d1d18acc1ce57452bd8cb79dd583c2f305a5728978
   languageName: node
   linkType: hard
 

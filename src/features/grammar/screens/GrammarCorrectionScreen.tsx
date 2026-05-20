@@ -7,7 +7,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { AppInput, AppText, Button, Screen } from '@src/components';
+import { AppHeader, AppInput, AppText, Button, Screen } from '@src/components';
 import { useTheme } from '@hooks/useTheme';
 import { useI18n } from '@src/i18n';
 import { scale, verticalScale } from '@utils/scale';
@@ -44,6 +44,10 @@ const GrammarCorrectionScreen = memo(() => {
     <Screen
       scrollable
       style={[styles.screen, { backgroundColor: colors.background }]}
+      header={
+        <AppHeader title={t('grammar_title')} subtitle={t('grammar_subtitle')} showBackButton />
+      }
+      headerContainerStyle={styles.headerContainer}
       contentContainerStyle={styles.contentContainer}
       contentInsets={{
         top: { mode: 'comfortable', min: verticalScale(24), padding: verticalScale(8) },
@@ -236,6 +240,9 @@ const styles = StyleSheet.create({
     flex: 1,
   } as ViewStyle,
   contentContainer: {
+    paddingHorizontal: scale(24),
+  } as ViewStyle,
+  headerContainer: {
     paddingHorizontal: scale(24),
   } as ViewStyle,
   heroCard: {
