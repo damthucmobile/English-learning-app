@@ -10,6 +10,7 @@
  */
 import React from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { MenuProvider } from 'react-native-popup-menu';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import { PersistGate } from 'redux-persist/integration/react';
@@ -41,9 +42,11 @@ const App = () => {
             loading={<Loader visible message={t('common_loading')} />}
             persistor={persistor}
           >
-            <ToastProvider>
-              <AppRuntime />
-            </ToastProvider>
+            <MenuProvider>
+              <ToastProvider>
+                <AppRuntime />
+              </ToastProvider>
+            </MenuProvider>
           </PersistGate>
         </Provider>
       </SafeAreaProvider>

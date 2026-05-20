@@ -1,9 +1,11 @@
 import React, { memo } from 'react';
 import {
+  FlatList,
   RefreshControl,
   StyleSheet,
   TouchableOpacity,
   View,
+  type ListRenderItem,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
@@ -12,12 +14,14 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { AppInput } from '@components/Input';
 import { Button } from '@components/Button';
 import { AppText } from '@components/Text';
-import { BottomSheet, Screen } from '@src/components';
+import { AppHeader, BottomSheet, Screen } from '@src/components';
 import { APP_ROUTES } from '@constants/routes';
 import { useTheme } from '@hooks/useTheme';
 import { useI18n, type TranslationKey } from '@src/i18n';
 import type { AppStackParamList } from '@src/navigation/types';
 import { scale, verticalScale } from '@utils/scale';
+import SavedWordCard from '../components/SavedWordCard';
+import { useVocabularyItemActions } from '../hooks/useVocabularyItemActions';
 import { useVocabularyDashboard } from '../hooks/useVocabularyDashboard';
 import type { ReviewQueueItem, TopicItem, VocabularyItem } from '../types';
 
@@ -39,12 +43,6 @@ interface ReviewCardProps {
   onReview: (vocabularyId: string) => void;
   onPlayAudio: (audioUrl: string) => void;
   isAudioPlaying: boolean;
-}
-
-interface SavedWordCardProps {
-  item: VocabularyItem;
-  topicMap: Map<string, TopicItem>;
-  onPress: (vocabularyId: string) => void;
 }
 
 const TopicChip = ({ topic, selected, onPress }: TopicChipProps) => {
@@ -199,51 +197,6 @@ const ReviewCard = ({ item, onAnswer, onReview, onPlayAudio, isAudioPlaying }: R
   );
 };
 
-const SavedWordCard = ({ item, topicMap, onPress }: SavedWordCardProps) => {
-  const { borderRadius, colors, spacing } = useTheme();
-  const { t, locale } = useI18n();
-  const containerStyle: ViewStyle = {
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius.lg,
-    padding: spacing[4],
-    marginBottom: spacing[3],
-    borderWidth: 1,
-    borderColor: colors.border,
-  };
-  const tags = item.topicIds
-    .map(topicId => topicMap.get(topicId))
-    .filter((topic): topic is TopicItem => Boolean(topic));
-  const updatedLabel = new Date(item.updatedAt).toLocaleDateString(locale);
-
-  return (
-    <TouchableOpacity
-      style={containerStyle}
-      activeOpacity={0.9}
-      onPress={() => onPress(item.id)}
-      accessibilityRole="button"
-      accessibilityLabel={`${item.word}. ${t('vocabulary_recentlySavedOpenDetailAccessibility')}`}
-    >
-      <AppText variant="h6">{item.word}</AppText>
-      {item.phonetic ? (
-        <AppText variant="bodySm" color={colors.textSecondary} style={styles.metaSpacing}>
-          {item.phonetic}
-        </AppText>
-      ) : null}
-      <AppText variant="body" style={styles.metaSpacing}>
-        {item.meanings.slice(0, 2).join(' · ')}
-      </AppText>
-      <AppText variant="caption" color={colors.textSecondary} style={styles.metaSpacing}>
-        {t('vocabulary_updatedAt', { date: updatedLabel })}
-      </AppText>
-      <View style={styles.topicRow}>
-        {tags.map(topic => (
-          <TopicChip key={topic.id} topic={topic} selected={true} />
-        ))}
-      </View>
-    </TouchableOpacity>
-  );
-};
-
 const VocabularyHomeScreen = memo(() => {
   const { borderRadius, colors, spacing } = useTheme();
   const { t } = useI18n();
@@ -271,11 +224,31 @@ const VocabularyHomeScreen = memo(() => {
     toggleTopic,
     onRefresh,
   } = useVocabularyDashboard();
+  const { deleteVocabulary, isSubmitting, markKnown, markUnknown } = useVocabularyItemActions({
+    onRefresh,
+  });
 
   const topicMap = new Map(dashboard.topics.map(topic => [topic.id, topic]));
   const openVocabularyDetail = (vocabularyId: string) => {
     navigation.navigate(APP_ROUTES.VOCABULARY_DETAIL, { vocabularyId });
   };
+
+  const openSavedVocabularyLibrary = () => {
+    navigation.navigate(APP_ROUTES.VOCABULARY_SAVED_LIST);
+  };
+  const recentSavedVocabulary = dashboard.vocabulary.slice(0, 6);
+  const renderRecentSavedItem: ListRenderItem<VocabularyItem> = ({ item }) => (
+    <SavedWordCard
+      item={item}
+      topicMap={topicMap}
+      onPress={openVocabularyDetail}
+      isKnown={dashboard.reviewStageByVocabularyId[item.id] !== 'first_learn'}
+      onMarkKnown={markKnown}
+      onMarkUnknown={markUnknown}
+      onDelete={deleteVocabulary}
+      isActionDisabled={isSubmitting}
+    />
+  );
 
   const heroStyle: ViewStyle = {
     backgroundColor: colors.surface,
@@ -335,6 +308,8 @@ const VocabularyHomeScreen = memo(() => {
       <Screen
         scrollable
         style={[styles.screen, { backgroundColor: colors.background }]}
+        header={<AppHeader title={t('vocabulary_heroTitle')} showBackButton />}
+        headerContainerStyle={styles.headerContainer}
         contentContainerStyle={styles.contentContainer}
         refreshControl={
           <RefreshControl
@@ -414,24 +389,6 @@ const VocabularyHomeScreen = memo(() => {
               </AppText>
             </View>
           ) : null}
-        </View>
-
-        <View style={statRowStyle}>
-          <StatCard
-            label={t('vocabulary_savedWords')}
-            value={String(dashboard.stats.totalSaved)}
-            tone={colors.primary}
-          />
-          <StatCard
-            label={t('vocabulary_dueToday')}
-            value={String(dashboard.stats.dueToday)}
-            tone={colors.warning}
-          />
-          <StatCard
-            label={t('vocabulary_mastered')}
-            value={String(dashboard.stats.mastered)}
-            tone={colors.success}
-          />
         </View>
 
         {preview ? (
@@ -522,6 +479,24 @@ const VocabularyHomeScreen = memo(() => {
           </View>
         ) : null}
 
+        <View style={statRowStyle}>
+          <StatCard
+            label={t('vocabulary_savedWords')}
+            value={String(dashboard.stats.totalSaved)}
+            tone={colors.primary}
+          />
+          <StatCard
+            label={t('vocabulary_dueToday')}
+            value={String(dashboard.stats.dueToday)}
+            tone={colors.warning}
+          />
+          <StatCard
+            label={t('vocabulary_mastered')}
+            value={String(dashboard.stats.mastered)}
+            tone={colors.success}
+          />
+        </View>
+
         <View style={styles.section}>
           <AppText variant="h5" style={sectionHeaderStyle}>
             {t('vocabulary_reviewQueue')}
@@ -559,7 +534,7 @@ const VocabularyHomeScreen = memo(() => {
           )}
         </View>
 
-        <View style={styles.section}>
+        {/* <View style={styles.section}>
           <AppText variant="h5" style={sectionHeaderStyle}>
             {t('vocabulary_topicLibrary')}
           </AppText>
@@ -568,23 +543,40 @@ const VocabularyHomeScreen = memo(() => {
               <TopicChip key={topic.id} topic={topic} selected={false} />
             ))}
           </View>
-        </View>
+        </View> */}
 
         <View style={styles.section}>
-          <AppText variant="h5" style={sectionHeaderStyle}>
-            {t('vocabulary_recentlySaved')}
-          </AppText>
+          <View style={styles.sectionHeaderInline}>
+            <View style={styles.sectionHeaderContent}>
+              <AppText variant="h5" style={sectionHeaderStyle}>
+                {t('vocabulary_recentlySaved')}
+              </AppText>
+            </View>
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={openSavedVocabularyLibrary}
+              style={[
+                styles.sectionAction,
+                { backgroundColor: colors.primaryLight, borderRadius: borderRadius.full },
+              ]}
+            >
+              <AppText variant="labelSm" color={colors.primary}>
+                {t('home_viewAll')}
+              </AppText>
+            </TouchableOpacity>
+          </View>
           {dashboard.vocabulary.length > 0 ? (
-            dashboard.vocabulary
-              .slice(0, 6)
-              .map(item => (
-                <SavedWordCard
-                  key={item.id}
-                  item={item}
-                  topicMap={topicMap}
-                  onPress={openVocabularyDetail}
-                />
-              ))
+            <FlatList
+              data={recentSavedVocabulary}
+              keyExtractor={item => item.id}
+              renderItem={renderRecentSavedItem}
+              scrollEnabled={false}
+              showsVerticalScrollIndicator={false}
+              removeClippedSubviews
+              initialNumToRender={6}
+              maxToRenderPerBatch={6}
+              windowSize={3}
+            />
           ) : (
             <View
               style={[
@@ -657,6 +649,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(20),
     paddingTop: verticalScale(10),
     paddingBottom: verticalScale(32),
+  } as ViewStyle,
+  headerContainer: {
+    paddingHorizontal: scale(20),
   } as ViewStyle,
   heroTitle: {
     maxWidth: '92%',
@@ -741,6 +736,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: scale(12),
     marginTop: scale(20),
+  } as ViewStyle,
+  sectionHeaderInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: scale(12),
+  } as ViewStyle,
+  sectionHeaderContent: {
+    flex: 1,
+  } as ViewStyle,
+  sectionAction: {
+    paddingHorizontal: scale(12),
+    paddingVertical: scale(8),
   } as ViewStyle,
   section: {
     marginTop: scale(24),

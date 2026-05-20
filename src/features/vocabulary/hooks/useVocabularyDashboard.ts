@@ -4,12 +4,13 @@ import { Platform } from 'react-native';
 import SoundPlayer from 'react-native-sound-player';
 import { dictionaryService } from '../services/dictionaryService';
 import { vocabularyRepository } from '../repository/VocabularyRepository';
-import type { TopicItem, VocabularyDashboardData, VocabularyPreview } from '../types';
+import type { VocabularyDashboardData, VocabularyPreview } from '../types';
 
 const EMPTY_DASHBOARD: VocabularyDashboardData = {
   topics: [],
   vocabulary: [],
   dueReviews: [],
+  reviewStageByVocabularyId: {},
   stats: {
     totalSaved: 0,
     dueToday: 0,
@@ -22,7 +23,7 @@ const EMPTY_DASHBOARD: VocabularyDashboardData = {
 export const useVocabularyDashboard = () => {
   const { language, t } = useI18n();
   const [dashboard, setDashboard] = useState<VocabularyDashboardData>(EMPTY_DASHBOARD);
-  const [searchTerm, setSearchTerm] = useState('resilient');
+  const [searchTerm, setSearchTerm] = useState('');
   const [preview, setPreview] = useState<VocabularyPreview | null>(null);
   const [selectedTopicIds, setSelectedTopicIds] = useState<string[]>([]);
   const [isTopicPickerVisible, setIsTopicPickerVisible] = useState(false);

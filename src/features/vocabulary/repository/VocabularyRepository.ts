@@ -286,6 +286,60 @@ class VocabularyRepository {
     await offlineSyncService.syncIfOnline(userId, { pullRemote: false });
   }
 
+  async setVocabularyKnownState(vocabularyId: string, isKnown: boolean): Promise<void> {
+    const userId = await this.getRequiredUserId();
+    const now = new Date().toISOString();
+    const current = await localDatabaseService.getReviewByVocabularyId(userId, vocabularyId);
+    const baseReview = current ?? createInitialReviewSchedule(vocabularyId);
+
+    const nextReview: ReviewSchedule = isKnown
+      ? {
+          ...baseReview,
+          stage: 'mastered',
+          nextReviewAt: null,
+          lastReviewedAt: now,
+          correctCount: Math.max(1, baseReview.correctCount),
+          streak: Math.max(1, baseReview.streak),
+          masteryLevel: 100,
+          updatedAt: now,
+          syncStatus: 'pending',
+        }
+      : {
+          ...baseReview,
+          stage: 'first_learn',
+          nextReviewAt: now,
+          lastReviewedAt: now,
+          correctCount: 0,
+          wrongCount: 0,
+          streak: 0,
+          masteryLevel: 0,
+          updatedAt: now,
+          syncStatus: 'pending',
+        };
+
+    await localDatabaseService.saveReviewSchedule(userId, nextReview, 'pending');
+    await offlineSyncService.syncScheduledReminders(userId);
+    await offlineSyncService.syncIfOnline(userId, { pullRemote: false });
+  }
+
+  async deleteVocabulary(vocabularyId: string): Promise<void> {
+    const userId = await this.getRequiredUserId();
+    const vocabulary = await this.listVocabulary();
+    const current = vocabulary.find(item => item.id === vocabularyId);
+
+    if (!current) {
+      return;
+    }
+
+    await localDatabaseService.withTransaction(async () => {
+      await localDatabaseService.deleteReviewByVocabularyId(userId, vocabularyId);
+      await localDatabaseService.deleteVocabularyItem(userId, vocabularyId);
+    });
+
+    await offlineSyncService.syncScheduledReminders(userId);
+    this.invalidateMeaningCache(current.word);
+  }
+
   async getVocabularyDetail(
     vocabularyId: string,
     language: AppLanguage,
@@ -331,6 +385,9 @@ class VocabularyRepository {
 
     const vocabularyMap = new Map(vocabulary.map(item => [item.id, item]));
     const validReviews = reviews.filter(review => vocabularyMap.has(review.vocabularyId));
+    const reviewStageByVocabularyId = Object.fromEntries(
+      validReviews.map(review => [review.vocabularyId, review.stage]),
+    );
     const dueReviews = reviews
       .filter(review => isDueToday(review.nextReviewAt))
       .map(review => {
@@ -362,6 +419,7 @@ class VocabularyRepository {
         (left, right) => new Date(right.updatedAt).getTime() - new Date(left.updatedAt).getTime(),
       ),
       dueReviews,
+      reviewStageByVocabularyId,
       stats: {
         totalSaved: vocabulary.length,
         dueToday: dueReviews.length,

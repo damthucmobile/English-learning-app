@@ -27,6 +27,8 @@ export type AuthStackParamList = {
 export type AppStackParamList = {
   [APP_ROUTES.TABS]: NavigatorScreenParams<TabParamList>;
   [APP_ROUTES.VOCABULARY_HOME]: undefined;
+  [APP_ROUTES.VOCABULARY_SAVED_LIST]: undefined;
+  [APP_ROUTES.VOCABULARY_SEARCH]: undefined;
   [APP_ROUTES.IPA_TRAINER]: { selectedUnitId?: string } | undefined;
   [APP_ROUTES.GRAMMAR_CORRECTION]: undefined;
   [APP_ROUTES.SPEAKING_PRACTICE]:

@@ -11,6 +11,8 @@ import SpeakingPracticeScreen from '@features/speaking/screens/SpeakingPracticeS
 import SubtitleBilingualScreen from '@features/subtitle/screens/SubtitleBilingualScreen';
 import VocabularyHomeScreen from '@features/vocabulary/screens/VocabularyHomeScreen';
 import VocabularyDetailScreen from '@features/vocabulary/screens/VocabularyDetailScreen';
+import VocabularySavedListScreen from '@features/vocabulary/screens/VocabularySavedListScreen';
+import VocabularySearchScreen from '@features/vocabulary/screens/VocabularySearchScreen';
 
 const Stack = createNativeStackNavigator<AppStackParamList>();
 
@@ -21,6 +23,8 @@ export const AppNavigator = () => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>
     <Stack.Screen name={APP_ROUTES.TABS} component={TabNavigator} />
     <Stack.Screen name={APP_ROUTES.VOCABULARY_HOME} component={VocabularyHomeScreen} />
+    <Stack.Screen name={APP_ROUTES.VOCABULARY_SAVED_LIST} component={VocabularySavedListScreen} />
+    <Stack.Screen name={APP_ROUTES.VOCABULARY_SEARCH} component={VocabularySearchScreen} />
     <Stack.Screen name={APP_ROUTES.IPA_TRAINER} component={IpaTrainerScreen} />
     <Stack.Screen name={APP_ROUTES.GRAMMAR_CORRECTION} component={GrammarCorrectionScreen} />
     <Stack.Screen name={APP_ROUTES.SPEAKING_PRACTICE} component={SpeakingPracticeScreen} />

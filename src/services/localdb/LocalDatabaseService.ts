@@ -367,6 +367,20 @@ class LocalDatabaseService {
     );
   }
 
+  async deleteVocabularyItem(userId: string, vocabularyId: string): Promise<void> {
+    await this.execute('DELETE FROM vocabulary_items WHERE user_id = ? AND id = ?;', [
+      userId,
+      vocabularyId,
+    ]);
+  }
+
+  async deleteReviewByVocabularyId(userId: string, vocabularyId: string): Promise<void> {
+    await this.execute('DELETE FROM review_schedules WHERE user_id = ? AND vocabulary_id = ?;', [
+      userId,
+      vocabularyId,
+    ]);
+  }
+
   async listPendingVocabulary(userId: string): Promise<VocabularyItem[]> {
     const rows = await this.query<VocabularyRow>(
       'SELECT * FROM vocabulary_items WHERE user_id = ? AND sync_status != ?;',

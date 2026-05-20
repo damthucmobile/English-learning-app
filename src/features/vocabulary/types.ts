@@ -106,5 +106,6 @@ export interface VocabularyDashboardData {
   topics: TopicItem[];
   vocabulary: VocabularyItem[];
   dueReviews: ReviewQueueItem[];
+  reviewStageByVocabularyId: Record<string, ReviewStage>;
   stats: VocabularyStats;
 }

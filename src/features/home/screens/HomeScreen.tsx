@@ -31,6 +31,7 @@ const EMPTY_DASHBOARD: VocabularyDashboardData = {
   topics: [],
   vocabulary: [],
   dueReviews: [],
+  reviewStageByVocabularyId: {},
   stats: {
     totalSaved: 0,
     dueToday: 0,

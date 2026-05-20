@@ -20,6 +20,8 @@ export const APP_ROUTES = {
   TABS: 'Tabs',
   HOME: 'Home',
   VOCABULARY_HOME: 'VocabularyHome',
+  VOCABULARY_SAVED_LIST: 'VocabularySavedList',
+  VOCABULARY_SEARCH: 'VocabularySearch',
   IPA_TRAINER: 'IpaTrainer',
   GRAMMAR_CORRECTION: 'GrammarCorrection',
   SPEAKING_PRACTICE: 'SpeakingPractice',
