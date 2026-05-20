@@ -36,6 +36,7 @@ const EMPTY_DASHBOARD: VocabularyDashboardData = {
     totalSaved: 0,
     dueToday: 0,
     mastered: 0,
+    unremembered: 0,
     masteryPercent: 0,
     totalTopics: 0,
   },

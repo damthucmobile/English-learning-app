@@ -36,8 +36,8 @@ const validate = (values: FormValues, t: UseFormOptions['t']): FormErrors => {
 
 export const useForm = ({ onSubmit, t }: UseFormOptions) => {
   const [values, setValues] = useState<FormValues>({
-    email: 'test123@gmail.com',
-    password: '1234567890',
+    email: '',
+    password: '',
   });
   const [errors, setErrors] = useState<FormErrors>({});
 

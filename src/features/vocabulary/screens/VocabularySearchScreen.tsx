@@ -20,6 +20,7 @@ import SavedWordCard from '../components/SavedWordCard';
 import { useSavedVocabularyLibrary } from '../hooks/useSavedVocabularyLibrary';
 import { useVocabularyItemActions } from '../hooks/useVocabularyItemActions';
 import type { TopicItem, VocabularyItem } from '../types';
+import { getVocabularyReviewFlags } from '../utils/reviewStatus';
 
 type Props = AppStackScreenProps<typeof APP_ROUTES.VOCABULARY_SEARCH>;
 
@@ -95,18 +96,23 @@ const VocabularySearchScreen = ({ navigation }: Props) => {
   );
 
   const renderItem: ListRenderItem<VocabularyItem> = useCallback(
-    ({ item }) => (
-      <SavedWordCard
-        item={item}
-        topicMap={topicMap}
-        onPress={openVocabularyDetail}
-        isKnown={dashboard.reviewStageByVocabularyId[item.id] !== 'first_learn'}
-        onMarkKnown={markKnown}
-        onMarkUnknown={markUnknown}
-        onDelete={deleteVocabulary}
-        isActionDisabled={isSubmitting}
-      />
-    ),
+    ({ item }) => {
+      const reviewFlags = getVocabularyReviewFlags(dashboard.reviewStageByVocabularyId[item.id]);
+
+      return (
+        <SavedWordCard
+          item={item}
+          topicMap={topicMap}
+          onPress={openVocabularyDetail}
+          canMarkKnown={reviewFlags.canMarkKnown}
+          canMarkUnknown={reviewFlags.canMarkUnknown}
+          onMarkKnown={markKnown}
+          onMarkUnknown={markUnknown}
+          onDelete={deleteVocabulary}
+          isActionDisabled={isSubmitting}
+        />
+      );
+    },
     [
       dashboard.reviewStageByVocabularyId,
       deleteVocabulary,

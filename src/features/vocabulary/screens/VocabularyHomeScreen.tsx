@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import React, { memo, useState } from 'react';
 import {
   FlatList,
   RefreshControl,
@@ -14,8 +14,9 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { AppInput } from '@components/Input';
 import { Button } from '@components/Button';
 import { AppText } from '@components/Text';
-import { AppHeader, BottomSheet, Screen } from '@src/components';
+import { AppHeader, BottomSheet, HeaderGlyph, Screen } from '@src/components';
 import { APP_ROUTES } from '@constants/routes';
+import VocabularyQuickCheckModal from '@features/vocabulary/components/VocabularyQuickCheckModal';
 import { useTheme } from '@hooks/useTheme';
 import { useI18n, type TranslationKey } from '@src/i18n';
 import type { AppStackParamList } from '@src/navigation/types';
@@ -24,6 +25,7 @@ import SavedWordCard from '../components/SavedWordCard';
 import { useVocabularyItemActions } from '../hooks/useVocabularyItemActions';
 import { useVocabularyDashboard } from '../hooks/useVocabularyDashboard';
 import type { ReviewQueueItem, TopicItem, VocabularyItem } from '../types';
+import { getVocabularyReviewFlags } from '../utils/reviewStatus';
 
 interface TopicChipProps {
   topic: TopicItem;
@@ -201,6 +203,7 @@ const VocabularyHomeScreen = memo(() => {
   const { borderRadius, colors, spacing } = useTheme();
   const { t } = useI18n();
   const navigation = useNavigation<NavigationProp<AppStackParamList>>();
+  const [isQuickCheckVisible, setIsQuickCheckVisible] = useState(false);
   const {
     cancelSaveWord,
     confirmSaveWord,
@@ -237,26 +240,24 @@ const VocabularyHomeScreen = memo(() => {
     navigation.navigate(APP_ROUTES.VOCABULARY_SAVED_LIST);
   };
   const recentSavedVocabulary = dashboard.vocabulary.slice(0, 6);
-  const renderRecentSavedItem: ListRenderItem<VocabularyItem> = ({ item }) => (
-    <SavedWordCard
-      item={item}
-      topicMap={topicMap}
-      onPress={openVocabularyDetail}
-      isKnown={dashboard.reviewStageByVocabularyId[item.id] !== 'first_learn'}
-      onMarkKnown={markKnown}
-      onMarkUnknown={markUnknown}
-      onDelete={deleteVocabulary}
-      isActionDisabled={isSubmitting}
-    />
-  );
+  const renderRecentSavedItem: ListRenderItem<VocabularyItem> = ({ item }) => {
+    const reviewFlags = getVocabularyReviewFlags(dashboard.reviewStageByVocabularyId[item.id]);
 
-  const heroStyle: ViewStyle = {
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius['2xl'],
-    padding: spacing[4],
-    borderWidth: 1,
-    borderColor: colors.border,
+    return (
+      <SavedWordCard
+        item={item}
+        topicMap={topicMap}
+        onPress={openVocabularyDetail}
+        canMarkKnown={reviewFlags.canMarkKnown}
+        canMarkUnknown={reviewFlags.canMarkUnknown}
+        onMarkKnown={markKnown}
+        onMarkUnknown={markUnknown}
+        onDelete={deleteVocabulary}
+        isActionDisabled={isSubmitting}
+      />
+    );
   };
+
   const sectionHeaderStyle: TextStyle = {
     marginBottom: spacing[3],
   };
@@ -308,7 +309,20 @@ const VocabularyHomeScreen = memo(() => {
       <Screen
         scrollable
         style={[styles.screen, { backgroundColor: colors.background }]}
-        header={<AppHeader title={t('vocabulary_heroTitle')} showBackButton />}
+        header={
+          <AppHeader
+            title={t('vocabulary_headerTitle')}
+            showBackButton
+            actions={[
+              {
+                key: 'vocabulary-quick-check',
+                icon: <HeaderGlyph name="flash-outline" />,
+                accessibilityLabel: t('vocabulary_quickCheckAction'),
+                onPress: () => setIsQuickCheckVisible(true),
+              },
+            ]}
+          />
+        }
         headerContainerStyle={styles.headerContainer}
         contentContainerStyle={styles.contentContainer}
         refreshControl={
@@ -321,7 +335,7 @@ const VocabularyHomeScreen = memo(() => {
         }
         showsVerticalScrollIndicator={false}
       >
-        <View style={heroStyle}>
+        <View>
           <View style={styles.heroHeaderRow}>
             <View style={styles.heroHeaderContent}>
               <AppText variant="h4" style={styles.heroTitle}>
@@ -331,22 +345,6 @@ const VocabularyHomeScreen = memo(() => {
                 {t('vocabulary_heroSubtitle')}
               </AppText>
             </View>
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={onRefresh}
-              style={[
-                styles.heroRefreshButton,
-                {
-                  backgroundColor: colors.surfaceSecondary,
-                  borderRadius: borderRadius.full,
-                  borderColor: colors.border,
-                },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel={t('vocabulary_refresh')}
-            >
-              <Ionicons name="refresh-outline" size={18} color={colors.textSecondary} />
-            </TouchableOpacity>
           </View>
 
           <View style={styles.searchRow}>
@@ -382,6 +380,20 @@ const VocabularyHomeScreen = memo(() => {
             />
           </View>
 
+          <View
+            style={[
+              styles.heroHelperCard,
+              {
+                backgroundColor: colors.surfaceSecondary,
+                borderRadius: borderRadius.xl,
+              },
+            ]}
+          >
+            <AppText variant="bodySm" color={colors.textPrimary}>
+              {t('vocabulary_searchHelper')}
+            </AppText>
+          </View>
+
           {error || successMessage ? (
             <View style={bannerStyle}>
               <AppText variant="bodySm" color={error ? colors.error : colors.success}>
@@ -393,6 +405,9 @@ const VocabularyHomeScreen = memo(() => {
 
         {preview ? (
           <View style={previewCardStyle}>
+            <AppText variant="labelSm" color={colors.primary}>
+              {t('vocabulary_dictionaryPreview')}
+            </AppText>
             <View style={styles.previewHeader}>
               <View style={styles.previewHeaderContent}>
                 <AppText variant="h4">{preview.word}</AppText>
@@ -432,6 +447,9 @@ const VocabularyHomeScreen = memo(() => {
                 </TouchableOpacity>
               ) : null}
             </View>
+            <AppText variant="label" style={styles.previewSectionLabel}>
+              {t('vocabulary_detailedMeanings')}
+            </AppText>
             <View style={{ marginTop: spacing[4] }}>
               {preview.meanings.map((meaning, index) => (
                 <AppText key={meaning} variant="body" style={styles.listItem}>
@@ -491,9 +509,9 @@ const VocabularyHomeScreen = memo(() => {
             tone={colors.warning}
           />
           <StatCard
-            label={t('vocabulary_mastered')}
-            value={String(dashboard.stats.mastered)}
-            tone={colors.success}
+            label={t('vocabulary_unremembered')}
+            value={String(dashboard.stats.unremembered)}
+            tone={colors.error}
           />
         </View>
 
@@ -534,17 +552,6 @@ const VocabularyHomeScreen = memo(() => {
           )}
         </View>
 
-        {/* <View style={styles.section}>
-          <AppText variant="h5" style={sectionHeaderStyle}>
-            {t('vocabulary_topicLibrary')}
-          </AppText>
-          <View style={styles.topicRow}>
-            {dashboard.topics.map(topic => (
-              <TopicChip key={topic.id} topic={topic} selected={false} />
-            ))}
-          </View>
-        </View> */}
-
         <View style={styles.section}>
           <View style={styles.sectionHeaderInline}>
             <View style={styles.sectionHeaderContent}>
@@ -555,10 +562,7 @@ const VocabularyHomeScreen = memo(() => {
             <TouchableOpacity
               activeOpacity={0.85}
               onPress={openSavedVocabularyLibrary}
-              style={[
-                styles.sectionAction,
-                { backgroundColor: colors.primaryLight, borderRadius: borderRadius.full },
-              ]}
+              style={[styles.sectionAction]}
             >
               <AppText variant="labelSm" color={colors.primary}>
                 {t('home_viewAll')}
@@ -599,6 +603,14 @@ const VocabularyHomeScreen = memo(() => {
           )}
         </View>
       </Screen>
+
+      <VocabularyQuickCheckModal
+        visible={isQuickCheckVisible}
+        onClose={() => setIsQuickCheckVisible(false)}
+        vocabulary={dashboard.vocabulary}
+        onMarkUnknown={markUnknown}
+        isSubmitting={isSubmitting}
+      />
 
       <BottomSheet
         visible={isTopicPickerVisible}
@@ -660,6 +672,11 @@ const styles = StyleSheet.create({
     marginTop: scale(6),
     lineHeight: scale(22),
   } as TextStyle,
+  heroHelperCard: {
+    marginTop: scale(14),
+    paddingHorizontal: scale(14),
+    paddingVertical: scale(12),
+  } as ViewStyle,
   heroHeaderRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -668,13 +685,6 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   heroHeaderContent: {
     flex: 1,
-  } as ViewStyle,
-  heroRefreshButton: {
-    width: scale(36),
-    height: scale(36),
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
   } as ViewStyle,
   searchRow: {
     gap: scale(10),
@@ -727,6 +737,10 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   summaryMeaningInline: {
     marginTop: scale(8),
+  } as TextStyle,
+  previewSectionLabel: {
+    marginTop: scale(18),
+    marginBottom: scale(10),
   } as TextStyle,
   previewFooter: {
     marginTop: scale(20),

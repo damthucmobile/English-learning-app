@@ -12,7 +12,8 @@ export interface SavedWordCardProps {
   item: VocabularyItem;
   topicMap: Map<string, TopicItem>;
   onPress: (vocabularyId: string) => void;
-  isKnown?: boolean;
+  canMarkKnown?: boolean;
+  canMarkUnknown?: boolean;
   onMarkKnown?: (item: VocabularyItem) => void | Promise<void>;
   onMarkUnknown?: (item: VocabularyItem) => void | Promise<void>;
   onDelete?: (item: VocabularyItem) => void;
@@ -24,7 +25,8 @@ export const SavedWordCard = memo(
     item,
     topicMap,
     onPress,
-    isKnown = false,
+    canMarkKnown = false,
+    canMarkUnknown = false,
     onMarkKnown,
     onMarkUnknown,
     onDelete,
@@ -110,7 +112,7 @@ export const SavedWordCard = memo(
                 />
               </MenuTrigger>
               <MenuOptions customStyles={menuOptionsCustomStyles}>
-                {!isKnown && onMarkKnown
+                {canMarkKnown && onMarkKnown
                   ? renderMenuOption({
                       iconName: 'checkmark-circle-outline',
                       label: t('vocabulary_actionMarkKnown'),
@@ -119,7 +121,7 @@ export const SavedWordCard = memo(
                       },
                     })
                   : null}
-                {isKnown && onMarkUnknown
+                {canMarkUnknown && onMarkUnknown
                   ? renderMenuOption({
                       iconName: 'refresh-circle-outline',
                       label: t('vocabulary_actionMarkUnknown'),

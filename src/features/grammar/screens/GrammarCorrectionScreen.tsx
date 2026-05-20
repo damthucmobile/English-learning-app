@@ -16,12 +16,21 @@ import type { GrammarCorrectionResult, GrammarMode } from '../types';
 
 const MODES: GrammarMode[] = ['standard', 'academic', 'ielts', 'business'];
 
+const ISSUE_TONE_BY_CATEGORY: Record<
+  GrammarCorrectionResult['issues'][number]['category'],
+  'error' | 'warning' | 'info'
+> = {
+  grammar: 'error',
+  'word-choice': 'warning',
+  punctuation: 'info',
+  spelling: 'info',
+  style: 'warning',
+};
+
 const GrammarCorrectionScreen = memo(() => {
   const { colors, borderRadius, spacing, shadows } = useTheme();
   const { language, t } = useI18n();
-  const [inputText, setInputText] = useState(
-    'I go to school on foot every day and I very like my teacher',
-  );
+  const [inputText, setInputText] = useState('');
   const [mode, setMode] = useState<GrammarMode>('standard');
   const [result, setResult] = useState<GrammarCorrectionResult | null>(null);
   const [isChecking, setIsChecking] = useState(false);
@@ -44,31 +53,14 @@ const GrammarCorrectionScreen = memo(() => {
     <Screen
       scrollable
       style={[styles.screen, { backgroundColor: colors.background }]}
-      header={
-        <AppHeader title={t('grammar_title')} subtitle={t('grammar_subtitle')} showBackButton />
-      }
+      header={<AppHeader title={t('grammar_title')} showBackButton />}
       headerContainerStyle={styles.headerContainer}
       contentContainerStyle={styles.contentContainer}
-      contentInsets={{
-        top: { mode: 'comfortable', min: verticalScale(24), padding: verticalScale(8) },
-        bottom: { mode: 'comfortable', min: spacing[5], padding: spacing[5] },
-      }}
       showsVerticalScrollIndicator={false}
     >
-      <View
-        style={[
-          styles.heroCard,
-          {
-            backgroundColor: colors.surface,
-            borderRadius: borderRadius['2xl'],
-            borderColor: colors.border,
-            padding: spacing[5],
-            ...shadows.md,
-          },
-        ]}
-      >
-        <AppText variant="h4" color={colors.textPrimary}>
-          {t('grammar_title')}
+      <View>
+        <AppText variant="h5" color={colors.textPrimary}>
+          {t('grammar_introTitle')}
         </AppText>
         <AppText variant="body" color={colors.textSecondary} style={styles.heroSubtitle}>
           {t('grammar_subtitle')}
@@ -113,6 +105,24 @@ const GrammarCorrectionScreen = memo(() => {
           inputStyle={styles.input}
         />
 
+        <View
+          style={[
+            styles.helperCard,
+            {
+              backgroundColor: colors.surfaceSecondary,
+              borderRadius: borderRadius.xl,
+              padding: spacing[4],
+            },
+          ]}
+        >
+          <AppText variant="labelSm" color={colors.textSecondary}>
+            {t('grammar_helperTitle')}
+          </AppText>
+          <AppText variant="bodySm" color={colors.textPrimary} style={styles.helperText}>
+            {t('grammar_helperBody')}
+          </AppText>
+        </View>
+
         <View style={styles.actionsRow}>
           <Button
             label={t('grammar_checkAction')}
@@ -137,6 +147,50 @@ const GrammarCorrectionScreen = memo(() => {
 
       {result ? (
         <View style={styles.sectionBlock}>
+          <View style={styles.sectionHeader}>
+            <AppText variant="h6">{t('grammar_compareTitle')}</AppText>
+          </View>
+
+          <View style={styles.compareGrid}>
+            <View
+              style={[
+                styles.compareCard,
+                {
+                  backgroundColor: colors.surface,
+                  borderRadius: borderRadius.xl,
+                  borderColor: colors.border,
+                  padding: spacing[4],
+                },
+              ]}
+            >
+              <AppText variant="labelSm" color={colors.textSecondary}>
+                {t('grammar_originalTitle')}
+              </AppText>
+              <AppText variant="body" color={colors.textPrimary} style={styles.compareText}>
+                {result.originalText}
+              </AppText>
+            </View>
+
+            <View
+              style={[
+                styles.compareCard,
+                {
+                  backgroundColor: colors.surface,
+                  borderRadius: borderRadius.xl,
+                  borderColor: colors.border,
+                  padding: spacing[4],
+                },
+              ]}
+            >
+              <AppText variant="labelSm" color={colors.textSecondary}>
+                {t('grammar_correctedTitle')}
+              </AppText>
+              <AppText variant="body" color={colors.textPrimary} style={styles.compareText}>
+                {result.correctedText}
+              </AppText>
+            </View>
+          </View>
+
           <View
             style={[
               styles.resultCard,
@@ -149,10 +203,10 @@ const GrammarCorrectionScreen = memo(() => {
             ]}
           >
             <AppText variant="labelSm" color={colors.textSecondary}>
-              {t('grammar_correctedTitle')}
+              {t('grammar_summaryTitle')}
             </AppText>
             <AppText variant="h6" color={colors.textPrimary} style={styles.resultText}>
-              {result.correctedText}
+              {t('grammar_readyTitle')}
             </AppText>
             <AppText variant="bodySm" color={colors.textSecondary}>
               {result.summary}
@@ -170,13 +224,21 @@ const GrammarCorrectionScreen = memo(() => {
                 style={[
                   styles.issueCard,
                   {
-                    backgroundColor: colors.surface,
+                    backgroundColor:
+                      ISSUE_TONE_BY_CATEGORY[issue.category] === 'error'
+                        ? colors.errorLight
+                        : ISSUE_TONE_BY_CATEGORY[issue.category] === 'warning'
+                          ? colors.warningLight
+                          : colors.surface,
                     borderRadius: borderRadius.xl,
                     borderColor: colors.border,
                     padding: spacing[4],
                   },
                 ]}
               >
+                <AppText variant="labelSm" color={colors.textSecondary}>
+                  {t(`grammar_issueCategory_${issue.category}` as const)}
+                </AppText>
                 <AppText variant="label" color={colors.textPrimary}>
                   {issue.sourceText} -&gt; {issue.correctedText}
                 </AppText>
@@ -241,6 +303,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   contentContainer: {
     paddingHorizontal: scale(24),
+    paddingTop: scale(12),
   } as ViewStyle,
   headerContainer: {
     paddingHorizontal: scale(24),
@@ -249,7 +312,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   } as ViewStyle,
   heroSubtitle: {
-    marginTop: scale(10),
+    marginTop: scale(8),
     marginBottom: scale(18),
   } as TextStyle,
   modeRow: {
@@ -265,6 +328,12 @@ const styles = StyleSheet.create({
   inputWrap: {
     marginBottom: 0,
   } as ViewStyle,
+  helperCard: {
+    marginTop: scale(14),
+  } as ViewStyle,
+  helperText: {
+    marginTop: scale(6),
+  } as TextStyle,
   input: {
     minHeight: verticalScale(120),
   } as TextStyle,
@@ -283,6 +352,16 @@ const styles = StyleSheet.create({
   sectionBlock: {
     marginTop: verticalScale(24),
   } as ViewStyle,
+  compareGrid: {
+    gap: scale(10),
+    marginBottom: scale(12),
+  } as ViewStyle,
+  compareCard: {
+    borderWidth: 1,
+  } as ViewStyle,
+  compareText: {
+    marginTop: scale(8),
+  } as TextStyle,
   resultCard: {
     borderWidth: 1,
   } as ViewStyle,

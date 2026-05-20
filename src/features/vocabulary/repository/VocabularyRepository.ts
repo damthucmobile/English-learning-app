@@ -5,6 +5,7 @@ import type { AppLanguage } from '@src/i18n';
 import { Logger } from '@utils/logger';
 import { DEFAULT_TOPICS, TOPIC_KEYWORDS } from '../constants';
 import { createInitialReviewSchedule, getNextReviewSchedule, isDueToday } from '../utils/srs';
+import { isReviewUnremembered } from '../utils/reviewStatus';
 import { dictionaryService } from '../services/dictionaryService';
 import { practiceEvaluationService } from '../services/practiceEvaluationService';
 import type {
@@ -310,7 +311,7 @@ class VocabularyRepository {
           nextReviewAt: now,
           lastReviewedAt: now,
           correctCount: 0,
-          wrongCount: 0,
+          wrongCount: Math.max(1, baseReview.wrongCount),
           streak: 0,
           masteryLevel: 0,
           updatedAt: now,
@@ -388,7 +389,7 @@ class VocabularyRepository {
     const reviewStageByVocabularyId = Object.fromEntries(
       validReviews.map(review => [review.vocabularyId, review.stage]),
     );
-    const dueReviews = reviews
+    const dueReviews = validReviews
       .filter(review => isDueToday(review.nextReviewAt))
       .map(review => {
         const word = vocabularyMap.get(review.vocabularyId);
@@ -424,6 +425,7 @@ class VocabularyRepository {
         totalSaved: vocabulary.length,
         dueToday: dueReviews.length,
         mastered: validReviews.filter(review => review.stage === 'mastered').length,
+        unremembered: validReviews.filter(isReviewUnremembered).length,
         masteryPercent:
           vocabulary.length > 0
             ? Math.round(

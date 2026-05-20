@@ -82,7 +82,7 @@ export const AppModal = memo(
               </View>
             )}
 
-            <View>{children}</View>
+            <View style={styles.content}>{children}</View>
             {footer ? <View style={styles.footer}>{footer}</View> : null}
           </Pressable>
         </Pressable>
@@ -114,6 +114,10 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   headerContent: {
     flex: 1,
+  } as ViewStyle,
+  content: {
+    flexShrink: 1,
+    minHeight: 0,
   } as ViewStyle,
   subtitle: {
     marginTop: scale(6),

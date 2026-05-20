@@ -20,6 +20,7 @@ import SavedWordCard from '../components/SavedWordCard';
 import { useSavedVocabularyLibrary } from '../hooks/useSavedVocabularyLibrary';
 import { useVocabularyItemActions } from '../hooks/useVocabularyItemActions';
 import type { ReviewStage, TopicItem, VocabularyItem } from '../types';
+import { getVocabularyReviewFlags } from '../utils/reviewStatus';
 
 const ALL_TOPICS_ID = 'all-topics';
 const TopicTabs = createMaterialTopTabNavigator();
@@ -126,18 +127,23 @@ const SavedVocabularyList = ({
   const { colors } = useTheme();
 
   const renderItem: ListRenderItem<VocabularyItem> = useCallback(
-    ({ item }) => (
-      <SavedWordCard
-        item={item}
-        topicMap={topicMap}
-        onPress={onPressItem}
-        isKnown={reviewStageByVocabularyId[item.id] !== 'first_learn'}
-        onMarkKnown={onMarkKnown}
-        onMarkUnknown={onMarkUnknown}
-        onDelete={onDelete}
-        isActionDisabled={isActionDisabled}
-      />
-    ),
+    ({ item }) => {
+      const reviewFlags = getVocabularyReviewFlags(reviewStageByVocabularyId[item.id]);
+
+      return (
+        <SavedWordCard
+          item={item}
+          topicMap={topicMap}
+          onPress={onPressItem}
+          canMarkKnown={reviewFlags.canMarkKnown}
+          canMarkUnknown={reviewFlags.canMarkUnknown}
+          onMarkKnown={onMarkKnown}
+          onMarkUnknown={onMarkUnknown}
+          onDelete={onDelete}
+          isActionDisabled={isActionDisabled}
+        />
+      );
+    },
     [
       isActionDisabled,
       onDelete,
