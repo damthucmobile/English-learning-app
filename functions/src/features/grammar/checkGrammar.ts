@@ -93,6 +93,7 @@ const RESPONSE_SHAPE = `{
 export const checkGrammar = onRequest(
   {
     cors: true,
+    invoker: 'public',
     timeoutSeconds: 60,
     memory: '512MiB',
   },

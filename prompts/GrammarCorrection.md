@@ -117,16 +117,17 @@ Source type cho review item la `grammar`.
 - `grammarHistoryRepository`
 - `grammarReviewMapper`
 - `aiFunctionsService` hoac service client tuong duong de goi Firebase Functions
+- `functions/src/features/grammar/checkGrammar.ts` la remote entrypoint cho grammar AI
 
 Yeu cau:
 
 - prompt AI nam trong service layer/backend layer, khong nam trong screen
 - parser ket qua can validation bang schema
 - local history de user xem lai lan sua truoc
-- neu dung AI that su, uu tien backend `Firebase Functions + Gemini` thay vi goi model truc tiep tu mobile
-- local fallback co the ton tai cho mot so rule don gian, nhung khong duoc la co che chinh de danh gia grammar
-- neu dang dung Firebase Spark plan, co the dung shared AI service trong app de goi `Gemini Developer API` truc tiep tu env mobile
-- neu chon cach goi truc tiep tu mobile, phai xem do la tradeoff cua MVP/prototype va can rotate/restrict key can than
+- grammar correction production path phai di qua backend `Firebase Functions + Gemini`, khong goi model truc tiep tu mobile nhu co che chinh
+- remote contract uu tien `POST /checkGrammar` voi body `{ text, mode, language }` va response theo `GrammarCorrectionResult`
+- local fallback co the ton tai cho mot so rule don gian, nhung chi dung khi remote function loi hoac offline
+- neu can goi model truc tiep tu mobile cho MVP/prototype, phai xem do la duong tam thoi, khong phai architecture muc tieu, va can rotate/restrict key can than
 
 ---
 

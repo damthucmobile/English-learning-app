@@ -173,12 +173,17 @@ class GrammarCorrectionService {
     language: 'vi' | 'en' = 'en',
   ): Promise<GrammarCorrectionResult> {
     try {
-      return await aiFunctionsService.generateStructuredJson<GrammarCorrectionResult>({
-        prompt: buildGrammarPrompt({ input, mode, language }),
-        responseShape: GRAMMAR_RESPONSE_SHAPE,
+      return await aiFunctionsService.postJson<GrammarCorrectionResult>('checkGrammar', {
+        text: input,
+        mode,
+        language,
       });
     } catch (error) {
-      Logger.warn('Falling back to local grammar correction', error, 'GrammarCorrectionService');
+      Logger.warn(
+        'Remote grammar function failed; falling back to local correction',
+        error,
+        'GrammarCorrectionService',
+      );
       return this.correctTextLocally(input, mode);
     }
   }
