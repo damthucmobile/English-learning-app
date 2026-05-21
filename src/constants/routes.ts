@@ -38,5 +38,6 @@ export const TAB_ROUTES = {
   HOME_TAB: 'HomeTab',
   LEARN_TAB: 'LearnTab',
   REVIEW_TAB: 'ReviewTab',
+  SAVED_TAB: 'SavedTab',
   PROFILE_TAB: 'ProfileTab',
 } as const;

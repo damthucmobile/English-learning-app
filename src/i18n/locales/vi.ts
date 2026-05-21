@@ -28,6 +28,8 @@ export const vi = {
   tab_learnAccessibility: 'Tab học',
   tab_review: 'Ôn tập',
   tab_reviewAccessibility: 'Tab ôn tập',
+  tab_saved: 'Đã lưu',
+  tab_savedAccessibility: 'Tab đã lưu',
   tab_profile: 'Cá nhân',
   tab_profileAccessibility: 'Tab cá nhân',
 

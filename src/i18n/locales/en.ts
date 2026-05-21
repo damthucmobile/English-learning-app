@@ -30,6 +30,8 @@ export const en = {
   tab_learnAccessibility: 'Learn tab',
   tab_review: 'Review',
   tab_reviewAccessibility: 'Review tab',
+  tab_saved: 'Saved',
+  tab_savedAccessibility: 'Saved tab',
   tab_profile: 'Profile',
   tab_profileAccessibility: 'Profile tab',
 

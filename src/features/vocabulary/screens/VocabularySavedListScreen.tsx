@@ -14,13 +14,15 @@ import { AppHeader, AppText, HeaderGlyph, Loader, Screen, TopTabBar } from '@src
 import { APP_ROUTES } from '@constants/routes';
 import { useTheme } from '@hooks/useTheme';
 import { useI18n } from '@src/i18n';
-import type { AppStackScreenProps } from '@src/navigation/types';
+import type { AppStackParamList, AppStackScreenProps } from '@src/navigation/types';
 import { scale, verticalScale } from '@utils/scale';
 import SavedWordCard from '../components/SavedWordCard';
 import { useSavedVocabularyLibrary } from '../hooks/useSavedVocabularyLibrary';
 import { useVocabularyItemActions } from '../hooks/useVocabularyItemActions';
 import type { ReviewStage, TopicItem, VocabularyItem } from '../types';
 import { getVocabularyReviewFlags } from '../utils/reviewStatus';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useNavigation } from '@react-navigation/native';
 
 const ALL_TOPICS_ID = 'all-topics';
 const TopicTabs = createMaterialTopTabNavigator();
@@ -212,7 +214,8 @@ const SavedVocabularyTabScene = ({ route }: { route: { name: string } }) => {
   );
 };
 
-const VocabularySavedListScreen = ({ navigation }: Props) => {
+const VocabularySavedListScreen = () => {
+  const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { colors } = useTheme();
   const { t } = useI18n();
   const layout = useWindowDimensions();

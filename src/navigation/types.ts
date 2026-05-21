@@ -49,6 +49,7 @@ export type TabParamList = {
   [TAB_ROUTES.HOME_TAB]: undefined;
   [TAB_ROUTES.LEARN_TAB]: undefined;
   [TAB_ROUTES.REVIEW_TAB]: undefined;
+  [TAB_ROUTES.SAVED_TAB]: { navigation: any } | undefined;
   [TAB_ROUTES.PROFILE_TAB]: undefined;
 };
 

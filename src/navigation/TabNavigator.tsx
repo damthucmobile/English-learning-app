@@ -7,10 +7,9 @@ import { TAB_ROUTES } from '@constants/routes';
 import { useTheme } from '@hooks/useTheme';
 import { useI18n } from '@src/i18n';
 import type { TabParamList } from './types';
-import HomeScreen from '@features/home/screens/HomeScreen';
 import LearnHubScreen from '@features/learn/screens/LearnHubScreen';
-import ReviewCenterScreen from '@features/review/screens/ReviewCenterScreen';
 import ProfileScreen from '@features/profile/screens/ProfileScreen';
+import VocabularySavedListScreen from '@src/features/vocabulary/screens/VocabularySavedListScreen';
 
 const Tab = createBottomTabNavigator<TabParamList>();
 
@@ -26,11 +25,15 @@ const renderHomeTabIcon = ({ color, focused }: { color: string; focused: boolean
 );
 
 const renderLearnTabIcon = ({ color, focused }: { color: string; focused: boolean }) => (
-  <TabIcon color={color} icon={focused ? 'grid' : 'grid-outline'} />
+  <TabIcon color={color} icon={focused ? 'book' : 'book-outline'} />
 );
 
 const renderReviewTabIcon = ({ color, focused }: { color: string; focused: boolean }) => (
   <TabIcon color={color} icon={focused ? 'refresh-circle' : 'refresh-circle-outline'} />
+);
+
+const renderSavedTabIcon = ({ color, focused }: { color: string; focused: boolean }) => (
+  <TabIcon color={color} icon={focused ? 'bookmark' : 'bookmark-outline'} />
 );
 
 const renderProfileTabIcon = ({ color, focused }: { color: string; focused: boolean }) => (
@@ -70,6 +73,11 @@ export const TabNavigator = memo(() => {
     tabBarIcon: renderReviewTabIcon,
     tabBarAccessibilityLabel: t('tab_reviewAccessibility'),
   };
+  const savedTabOptions = {
+    tabBarLabel: t('tab_saved'),
+    tabBarIcon: renderSavedTabIcon,
+    tabBarAccessibilityLabel: t('tab_savedAccessibility'),
+  };
 
   return (
     <Tab.Navigator
@@ -89,16 +97,21 @@ export const TabNavigator = memo(() => {
         tabBarLabelStyle: styles.tabLabel,
       }}
     >
-      <Tab.Screen name={TAB_ROUTES.HOME_TAB} component={HomeScreen} options={homeTabOptions} />
+      {/* <Tab.Screen name={TAB_ROUTES.HOME_TAB} component={HomeScreen} options={homeTabOptions} /> */}
       <Tab.Screen
         name={TAB_ROUTES.LEARN_TAB}
         component={LearnHubScreen}
         options={learnTabOptions}
       />
-      <Tab.Screen
+      {/* <Tab.Screen
         name={TAB_ROUTES.REVIEW_TAB}
         component={ReviewCenterScreen}
         options={reviewTabOptions}
+      /> */}
+      <Tab.Screen
+        name={TAB_ROUTES.SAVED_TAB}
+        component={VocabularySavedListScreen}
+        options={savedTabOptions}
       />
       <Tab.Screen
         name={TAB_ROUTES.PROFILE_TAB}
