@@ -128,15 +128,6 @@ const LearnHubScreen = memo(() => {
             onPress={() => navigation.navigate(APP_ROUTES.VOCABULARY_HOME)}
           />
           <ModuleCard
-            title={t('learn_moduleIpaTitle')}
-            description={t('learn_moduleIpaDescription')}
-            icon="ear-outline"
-            badge={t('learn_availableNow')}
-            accentColor={colors.info}
-            backgroundColor={colors.infoLight}
-            onPress={() => navigation.navigate(APP_ROUTES.IPA_TRAINER)}
-          />
-          <ModuleCard
             title={t('learn_moduleGrammarTitle')}
             description={t('learn_moduleGrammarDescription')}
             icon="create-outline"
@@ -146,22 +137,33 @@ const LearnHubScreen = memo(() => {
             onPress={() => navigation.navigate(APP_ROUTES.GRAMMAR_CORRECTION)}
           />
           <ModuleCard
+            title={t('learn_moduleIpaTitle')}
+            description={t('learn_moduleIpaDescription')}
+            icon="ear-outline"
+            badge={t('learn_availableNow')}
+            accentColor={colors.info}
+            backgroundColor={colors.infoLight}
+            onPress={() => navigation.navigate(APP_ROUTES.IPA_TRAINER)}
+          />
+          <ModuleCard
             title={t('learn_moduleSpeakingTitle')}
             description={t('learn_moduleSpeakingDescription')}
             icon="chatbubbles-outline"
-            badge={t('learn_availableNow')}
+            badge={'Bị khoá'}
             accentColor={colors.success}
             backgroundColor={colors.successLight}
             onPress={() => navigation.navigate(APP_ROUTES.SPEAKING_PRACTICE)}
+            disabled={true}
           />
           <ModuleCard
             title={t('learn_moduleSubtitleTitle')}
             description={t('learn_moduleSubtitleDescription')}
             icon="play-circle-outline"
-            badge={t('learn_availableNow')}
+            badge={'Bị khoá'}
             accentColor={colors.primary}
             backgroundColor={colors.surfaceSecondary}
             onPress={() => navigation.navigate(APP_ROUTES.SUBTITLE_BILINGUAL)}
+            disabled={true}
           />
         </View>
       </View>
